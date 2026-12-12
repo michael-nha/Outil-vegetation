@@ -23,6 +23,12 @@ export const MODELES = {
     source: "Laboratoire rural Agroforesterie et paysage, « Modélisation de la croissance des arbres », CHG et FRP, 2015 (Outil de modélisation agroforestier gaspésien).",
     limites: "Modèle empirique calé en milieu agroforestier québécois : l'eau, la lumière et le sol n'agissent qu'à travers l'indice de site (ICS), saisi à la main dans cette version. Paramètres d'essences provisoires. Âge de sénescence pris à 0,75 × âge maximal (formule absente du document).",
   },
+  icsVolume: {
+    titre: "Indice de site provisoire à partir du volume de sol",
+    pourquoi: "En attendant le bilan hydrique (étape 2), l'indice de site d'OMAG est relié au volume de sol prospectable, le premier facteur limitant des arbres en fosse. Une petite fosse ou un sol compacté ralentissent ainsi la projection.",
+    source: "Volume recommandé de l'ordre de 0,6 m³ de sol par m² de projection du houppier adulte, d'après les approches de dimensionnement des fosses (Lindsey et Bassuk, 1991 ; Urban, 1992), borné à 10–60 m³. ICS = 0,3 + 0,6 × min(1, volume disponible / volume recommandé).",
+    limites: "À titre indicatif. Ne tient pas compte du climat, de l'impluvium, de la qualité du substrat ni des racines qui sortent de la fosse. La relation linéaire et les bornes 0,3–0,9 sont des choix de cette version. Sera remplacé par le stress hydrique cumulé à l'étape 2.",
+  },
   sol: {
     titre: "Profil de sol, fosse et compaction",
     pourquoi: "La réserve en eau et le volume prospectable par les racines dépendent des couches traversées. Le sous-sol est découpé en voxels pour représenter fosses, structures de chaussée et zones compactées.",

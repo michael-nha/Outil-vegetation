@@ -23,7 +23,7 @@ export function sceneExemple() {
   paintRect(s, -1, -1, 1, 1, "paill_org");
   paintRect(s, -8, 3, 8, 8, "gazon");
   s.compactions.push({ x1: 1.5, y1: -4, x2: 8, y2: -1.5, z1: 0, z2: 0.75, da: 1.85 });
-  s.arbres.push({ x: 0, y: 0, essence: "tilleul_c", mode: "tige", force: "16/18", projection: 0, ICS: 0.7 });
+  s.arbres.push({ x: 0, y: 0, essence: "tilleul_c", mode: "tige", force: "16/18", projection: 0, ICS: 0.7, icsMode: "volume" });
   s.arbres.push({ x: -5, y: 5.5, essence: "erable_ch", mode: "existant", H: 9, fut: 2.5, Dh: 7, circ: 110 });
   s.arbustes.push({ x: 4, y: 5, mode: "conteneur", classe: "100/125" }, { x: 5.5, y: 4.5, mode: "conteneur", classe: "80/100" });
   return s;

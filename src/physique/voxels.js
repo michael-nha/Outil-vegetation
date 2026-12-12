@@ -102,3 +102,19 @@ export function bilanArbres(s, vx) {
     return { utile, compact, surfF, fosse: !!f };
   });
 }
+
+/* ICS PROVISOIRE À PARTIR DU VOLUME DE SOL (à titre indicatif, en attendant le bilan hydrique de l'étape 2).
+   Volume recommandé : 0,6 m³ de sol par m² de projection du houppier ADULTE de l'essence, borné à [10 ; 60] m³.
+   ICS = 0,3 + 0,6 × min(1, volume prospectable / volume recommandé) : de 0,3 (pas de sol utile) à 0,9 (volume atteint).
+   Le volume prospectable est mesuré sur la scène plantée (sans projection), compaction comprise. */
+export const VOL_PAR_M2_HOUPPIER = 0.6;
+export const volumeRecommande = (ess) => Math.max(10, Math.min(60, VOL_PAR_M2_HOUPPIER * Math.PI * (ess.Dh / 2) ** 2));
+export const icsDepuisVolume = (utile, ess) => 0.3 + 0.6 * Math.min(1, utile / volumeRecommande(ess));
+/* Scène prête à dessiner : l'ICS des arbres en mode « volume » est remplacé par l'ICS provisoire.
+   Renvoie { scene, ics: [{ ics, utile, vrec } | null par arbre] }. */
+export function appliquerIcsVolume(s) {
+  if (!s.arbres.some((a) => a.icsMode === "volume")) return { scene: s, ics: s.arbres.map(() => null) };
+  const s0 = { ...s, arbres: s.arbres.map((a) => ({ ...a, projection: 0 })) }, b = bilanArbres(s0, voxeliser(s0));
+  const ics = s.arbres.map((a, t) => { const ess = geomArbre(a).ess; return { ics: icsDepuisVolume(b[t].utile, ess), utile: b[t].utile, vrec: volumeRecommande(ess) }; });
+  return { scene: { ...s, arbres: s.arbres.map((a, t) => (a.icsMode === "volume" ? { ...a, ICS: ics[t].ics } : a)) }, ics };
+}

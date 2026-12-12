@@ -50,3 +50,18 @@ test("chaque modèle a pourquoi, source et limites ; chaque sol a une densité",
   for (const k in SOLS) if (SOLS[k].kind !== "surface") assert.ok(SOLS[k].da > 0 && SOLS[k].daRac > 0, k);
 });
 test("src/physique n'importe pas React", async () => { await import("../../src/physique/voxels.js"); });
+import { appliquerIcsVolume, icsDepuisVolume, volumeRecommande } from "../../src/physique/voxels.js";
+import { essence } from "../../src/physique/essences.js";
+test("ICS provisoire : croît avec le volume, baisse avec la compaction", () => {
+  const e = essence("tilleul_c");
+  assert.ok(Math.abs(icsDepuisVolume(0, e) - 0.3) < 1e-9 && Math.abs(icsDepuisVolume(1000, e) - 0.9) < 1e-9);
+  assert.ok(volumeRecommande(e) >= 10 && volumeRecommande(e) <= 60);
+  const s = sceneExemple(), r = appliquerIcsVolume(s);
+  assert.ok(r.ics[0].ics > 0.3 && r.ics[0].ics < 0.9, "ICS " + r.ics[0].ics);
+  const sc = sceneExemple(); sc.compactions.push({ x1: -1.5, y1: -1.5, x2: 1.5, y2: 1.5, z1: 0, z2: 0.8, da: 1.9 });
+  assert.ok(appliquerIcsVolume(sc).ics[0].ics < r.ics[0].ics);
+  const grand = sceneExemple(); grand.fosses[0] = { ...grand.fosses[0], x1: -3, y1: -3, x2: 3, y2: 3 };
+  const a = { ...grand.arbres[0], projection: 20 }, petit = { ...s.arbres[0], projection: 20 };
+  grand.arbres[0] = a; s.arbres[0] = petit;
+  assert.ok(appliquerIcsVolume(grand).scene.arbres[0].ICS > appliquerIcsVolume(s).scene.arbres[0].ICS);
+});

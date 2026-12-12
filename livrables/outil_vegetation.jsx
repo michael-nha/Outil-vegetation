@@ -111,10 +111,11 @@ const surfOpts = Object.entries(SURFACES).map(([k, v]) => [k, v.label]);
 function SceneTab({ scene, edit, undo, canUndo }) {
   const [tool, setTool] = useState("select"), [sel, setSel] = useState(null), [vue, setVue] = useState("coupe"), [ecorche, setEcorche] = useState(true);
   const [coupe, setCoupe] = useState({ axe: "x", pos: 0.25 });
-  const [brush, setBrush] = useState({ arbre: { essence: "tilleul_c", mode: "tige", force: "16/18", classe: "300/350", projection: 0, ICS: 0.7 }, arbuste: { mode: "conteneur", classe: "60/80" }, surf: "paill_org", fosse: { prof: 1.2, substrat: "substrat_fosse" }, compaction: { z2: 0.6, da: 1.8 } });
+  const [brush, setBrush] = useState({ arbre: { essence: "tilleul_c", mode: "tige", force: "16/18", classe: "300/350", projection: 0, ICS: 0.7, icsMode: "volume" }, arbuste: { mode: "conteneur", classe: "60/80" }, surf: "paill_org", fosse: { prof: 1.2, substrat: "substrat_fosse" }, compaction: { z2: 0.6, da: 1.8 } });
   const setB = (k, patch) => setBrush((b) => ({ ...b, [k]: { ...b[k], ...patch } }));
-  const vx = useMemo(() => voxeliser(scene), [scene]);
-  const bilans = useMemo(() => bilanArbres(scene, vx), [scene, vx]);
+  const icsV = useMemo(() => appliquerIcsVolume(scene), [scene]);   // ICS provisoire des arbres en mode « volume de sol »
+  const vx = useMemo(() => voxeliser(icsV.scene), [icsV]);
+  const bilans = useMemo(() => bilanArbres(icsV.scene, vx), [icsV, vx]);
   const item = sel && scene[sel.type] && scene[sel.type][sel.index];
   const set = (patch) => edit((s) => { Object.assign(s[sel.type][sel.index], patch); });
   return <div style={{ display: "grid", gridTemplateColumns: "250px minmax(0,1fr) 320px", gap: 12 }} className="p-3">
@@ -162,11 +163,11 @@ function SceneTab({ scene, edit, undo, canUndo }) {
       <div className={card + " p-2"}>
         <div className={lbl + " mb-1"}>Arbres de la scène</div>
         <table className="w-full text-[11px] text-slate-300">
-          <thead><tr className="text-slate-500 text-left"><th>#</th><th>Essence</th><th>Saisie</th><th className="text-right">H (m)</th><th className="text-right">Ø houppier (m)</th><th className="text-right">Fût (m)</th>
+          <thead><tr className="text-slate-500 text-left"><th>#</th><th>Essence</th><th>Saisie</th><th className="text-right">H (m)</th><th className="text-right">Ø houppier (m)</th><th className="text-right">Fût (m)</th><th className="text-right"><span className="inline-flex items-center gap-1">ICS <InfoModele id="icsVolume" /></span></th>
             <th className="text-right"><span className="inline-flex items-center gap-1">Sol prospectable (m³) <InfoModele id="volume" /></span></th><th className="text-right">Sol compacté (m³)</th><th className="text-right">Surface foliaire (m²)</th></tr></thead>
           <tbody>{scene.arbres.map((a, i) => { const g = vx.arbres[i], b = bilans[i]; return <tr key={i} onClick={() => setSel({ type: "arbres", index: i })} className={`cursor-pointer ${sel && sel.type === "arbres" && sel.index === i ? "text-sky-200" : ""}`}>
             <td>A{i + 1}</td><td>{g.ess.nom}</td><td>{a.mode === "tige" ? `tige ${a.force}` : a.mode === "cepee" ? `cépée ${a.classe}` : "existant"}{a.projection ? ` + ${a.projection} ans` : ""}</td>
-            <td className="text-right">{fmt(g.H)}</td><td className="text-right">{fmt(2 * g.rc)}</td><td className="text-right">{fmt(g.fut)}</td>
+            <td className="text-right">{fmt(g.H)}</td><td className="text-right">{fmt(2 * g.rc)}</td><td className="text-right">{fmt(g.fut)}</td><td className="text-right">{a.mode === "existant" ? "—" : fmt(icsV.scene.arbres[i].ICS ?? 0.7, 2) + (a.icsMode === "volume" ? " (vol.)" : "")}</td>
             <td className="text-right">{fmt(b.utile)}{b.fosse ? "" : " *"}</td><td className="text-right">{fmt(b.compact)}</td><td className="text-right">{fmt(b.surfF, 0)}</td></tr>; })}</tbody>
         </table>
         <div className="text-[10px] text-slate-500 mt-1">* arbre hors fosse : volume compté sous l'aplomb du houppier, jusqu'à 1,5 m.</div>
@@ -178,7 +179,7 @@ function SceneTab({ scene, edit, undo, canUndo }) {
         <div className={lbl + " mb-1"}>{item ? { arbres: `Arbre A${sel.index + 1}`, arbustes: `Arbuste B${sel.index + 1}`, fosses: `Fosse F${sel.index + 1}`, compactions: `Zone compactée C${sel.index + 1}` }[sel.type] : "Propriétés"}</div>
         {!item && <Help>Choisis l'outil « Sélection » puis clique sur un élément du plan.</Help>}
         {item && sel.type === "arbres" && <>
-          <ArbreForm a={item} set={set} />
+          <ArbreForm a={item} set={set} ics={icsV.ics[sel.index]} />
           <Dims g={vx.arbres[sel.index]} b={bilans[sel.index]} />
         </>}
         {item && sel.type === "arbustes" && <ArbusteForm b={item} set={set} />}
@@ -200,7 +201,7 @@ function SceneTab({ scene, edit, undo, canUndo }) {
   </div>;
 }
 
-function ArbreForm({ a, set }) {
+function ArbreForm({ a, set, ics }) {
   const ess = essence(a.essence);
   return <div>
     <Row label="Essence"><Sel v={a.essence} set={(v) => set({ essence: v })} opts={essOpts} w={170} /></Row>
@@ -216,7 +217,11 @@ function ArbreForm({ a, set }) {
     </>}
     {a.mode !== "existant" && <>
       <Row label="Projection (ans)" info="omag"><input type="range" min={0} max={50} value={a.projection || 0} onChange={(e) => set({ projection: +e.target.value })} style={{ width: 100 }} /><span className="text-xs text-slate-200 w-8 text-right">{a.projection || 0}</span></Row>
-      {(a.projection || 0) > 0 && <Row label="Indice de site ICS" info="omag"><NumIn v={a.ICS ?? 0.7} step={0.05} min={0.1} max={1} set={(v) => set({ ICS: v })} /></Row>}
+      <Row label="Indice de site ICS" info={a.icsMode === "volume" ? "icsVolume" : "omag"}><Seg v={a.icsMode || "manuel"} set={(v) => set({ icsMode: v })} opts={[["volume", "Volume de sol"], ["manuel", "Manuel"]]} /></Row>
+      {a.icsMode === "volume"
+        ? (ics ? <div className="text-[10px] text-slate-400 mb-1">ICS indicatif {fmt(ics.ics, 2)} : {fmt(ics.utile)} m³ de sol prospectable pour {fmt(ics.vrec, 0)} m³ recommandés (houppier adulte de l'essence).</div>
+               : <div className="text-[10px] text-slate-500 mb-1">Calculé une fois l'arbre placé sur le plan.</div>)
+        : <Row label="Valeur"><NumIn v={a.ICS ?? 0.7} step={0.05} min={0.1} max={1} set={(v) => set({ ICS: v })} /></Row>}
     </>}
   </div>;
 }
@@ -449,6 +454,12 @@ const MODELES = {
     source: "Laboratoire rural Agroforesterie et paysage, « Modélisation de la croissance des arbres », CHG et FRP, 2015 (Outil de modélisation agroforestier gaspésien).",
     limites: "Modèle empirique calé en milieu agroforestier québécois : l'eau, la lumière et le sol n'agissent qu'à travers l'indice de site (ICS), saisi à la main dans cette version. Paramètres d'essences provisoires. Âge de sénescence pris à 0,75 × âge maximal (formule absente du document).",
   },
+  icsVolume: {
+    titre: "Indice de site provisoire à partir du volume de sol",
+    pourquoi: "En attendant le bilan hydrique (étape 2), l'indice de site d'OMAG est relié au volume de sol prospectable, le premier facteur limitant des arbres en fosse. Une petite fosse ou un sol compacté ralentissent ainsi la projection.",
+    source: "Volume recommandé de l'ordre de 0,6 m³ de sol par m² de projection du houppier adulte, d'après les approches de dimensionnement des fosses (Lindsey et Bassuk, 1991 ; Urban, 1992), borné à 10–60 m³. ICS = 0,3 + 0,6 × min(1, volume disponible / volume recommandé).",
+    limites: "À titre indicatif. Ne tient pas compte du climat, de l'impluvium, de la qualité du substrat ni des racines qui sortent de la fosse. La relation linéaire et les bornes 0,3–0,9 sont des choix de cette version. Sera remplacé par le stress hydrique cumulé à l'étape 2.",
+  },
   sol: {
     titre: "Profil de sol, fosse et compaction",
     pourquoi: "La réserve en eau et le volume prospectable par les racines dépendent des couches traversées. Le sous-sol est découpé en voxels pour représenter fosses, structures de chaussée et zones compactées.",
@@ -613,7 +624,7 @@ function sceneExemple() {
   paintRect(s, -1, -1, 1, 1, "paill_org");
   paintRect(s, -8, 3, 8, 8, "gazon");
   s.compactions.push({ x1: 1.5, y1: -4, x2: 8, y2: -1.5, z1: 0, z2: 0.75, da: 1.85 });
-  s.arbres.push({ x: 0, y: 0, essence: "tilleul_c", mode: "tige", force: "16/18", projection: 0, ICS: 0.7 });
+  s.arbres.push({ x: 0, y: 0, essence: "tilleul_c", mode: "tige", force: "16/18", projection: 0, ICS: 0.7, icsMode: "volume" });
   s.arbres.push({ x: -5, y: 5.5, essence: "erable_ch", mode: "existant", H: 9, fut: 2.5, Dh: 7, circ: 110 });
   s.arbustes.push({ x: 4, y: 5, mode: "conteneur", classe: "100/125" }, { x: 5.5, y: 4.5, mode: "conteneur", classe: "80/100" });
   return s;
@@ -839,6 +850,22 @@ function bilanArbres(s, vx) {
     for (let v = 0; v < own.length; v++) if (own[v] === t) surfF += lad[v] * va;
     return { utile, compact, surfF, fosse: !!f };
   });
+}
+
+/* ICS PROVISOIRE À PARTIR DU VOLUME DE SOL (à titre indicatif, en attendant le bilan hydrique de l'étape 2).
+   Volume recommandé : 0,6 m³ de sol par m² de projection du houppier ADULTE de l'essence, borné à [10 ; 60] m³.
+   ICS = 0,3 + 0,6 × min(1, volume prospectable / volume recommandé) : de 0,3 (pas de sol utile) à 0,9 (volume atteint).
+   Le volume prospectable est mesuré sur la scène plantée (sans projection), compaction comprise. */
+const VOL_PAR_M2_HOUPPIER = 0.6;
+const volumeRecommande = (ess) => Math.max(10, Math.min(60, VOL_PAR_M2_HOUPPIER * Math.PI * (ess.Dh / 2) ** 2));
+const icsDepuisVolume = (utile, ess) => 0.3 + 0.6 * Math.min(1, utile / volumeRecommande(ess));
+/* Scène prête à dessiner : l'ICS des arbres en mode « volume » est remplacé par l'ICS provisoire.
+   Renvoie { scene, ics: [{ ics, utile, vrec } | null par arbre] }. */
+function appliquerIcsVolume(s) {
+  if (!s.arbres.some((a) => a.icsMode === "volume")) return { scene: s, ics: s.arbres.map(() => null) };
+  const s0 = { ...s, arbres: s.arbres.map((a) => ({ ...a, projection: 0 })) }, b = bilanArbres(s0, voxeliser(s0));
+  const ics = s.arbres.map((a, t) => { const ess = geomArbre(a).ess; return { ics: icsDepuisVolume(b[t].utile, ess), utile: b[t].utile, vrec: volumeRecommande(ess) }; });
+  return { scene: { ...s, arbres: s.arbres.map((a, t) => (a.icsMode === "volume" ? { ...a, ICS: ics[t].ics } : a)) }, ics };
 }
 
 // ===== ui/Plan2D.jsx =====
