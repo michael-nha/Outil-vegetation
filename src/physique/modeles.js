@@ -21,7 +21,7 @@ export const MODELES = {
     titre: "Projection de croissance OMAG",
     pourquoi: "OMAG donne la hauteur et le diamètre selon l'âge avec peu de paramètres par essence (potentiel de croissance, dimensions maximales, longévité) et un indice de compatibilité au site. C'est adapté à une large liste d'essences.",
     source: "Laboratoire rural Agroforesterie et paysage, « Modélisation de la croissance des arbres », CHG et FRP, 2015 (Outil de modélisation agroforestier gaspésien).",
-    limites: "Modèle empirique calé en milieu agroforestier québécois : l'eau, la lumière et le sol n'agissent qu'à travers l'indice de site (ICS), saisi à la main dans cette version. Paramètres d'essences provisoires. Âge de sénescence pris à 0,75 × âge maximal (formule absente du document).",
+    limites: "Modèle empirique calé en milieu agroforestier québécois : l'eau, la lumière et le sol n'agissent qu'à travers l'indice de site (ICS), saisi à la main dans cette version. Paramètres d'essences provisoires ; sans âge de sénescence connu pour l'essence, il est pris à 0,75 × âge maximal. Ratios agroforestiers du document ramenés à 1 en ville. Vérification : le tableau du chêne à gros fruits du document est reproduit à 0,5 m et 5 cm près ; l'écart atteint 5 m en hauteur pour le frêne de Pennsylvanie, dont l'indice de site n'est pas publié.",
   },
   icsVolume: {
     titre: "Indice de site provisoire à partir du volume de sol",

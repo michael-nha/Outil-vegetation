@@ -8,12 +8,13 @@
      maturation   (Aa+Am < P)      : Tc = C · ICS · R · log_P(Aa + Am)
      maturité     (P ≤ Aa+Am < As) : Tc = C · ICS · R · P / (Aa + Am)
      sénescence   (Aa+Am ≥ As)     : Tc = Tc(année précédente) · Td
-   avec Ra = log_Ta(Aa) borné à [0,43 ; 1] et P (âge au point d'inflexion) cherché pour que
+   avec Ra = log_Ta(Aa) (la 1re année : 0,6 × Ra de la 2e) et P (âge au point d'inflexion) cherché pour que
    la somme des taux + la dimension à l'implantation atteigne Xmax = Xmaxlit · ICS · R à l'âge Amax.
+   Âge de sénescence : As = Amax · Aslit / Amaxlit (section 2.7.2) ; sans Aslit pour l'essence, As = 0,75 · Amax.
    Écarts au document source (hypothèses de cette version) :
-   - l'âge de sénescence As, dont la formule n'est pas reproduite dans le document, vaut 0,75 · Amax ;
-   - le ratio R (agroforestier, 1,95 dans le document) vaut 1 par défaut pour un arbre urbain ;
-   - la variabilité interannuelle Vi est nulle (projection déterministe). */
+   - les ratios R (agroforestiers dans le document : Rd = 1,95, Rh = 1,4 ou 0,95) valent 1 par défaut pour un arbre urbain ;
+   - la variabilité interannuelle Vi est nulle (projection déterministe).
+   Vérification : tests/physique/omag_labagf.test.mjs reproduit le tableau 11 du document (chêne à gros fruits). */
 
 const logb = (x, b) => Math.log(x) / Math.log(b);
 
@@ -26,7 +27,7 @@ function taux(C, { ICS, R, Am, Ta, Td, As }, P, n) {
     const A = Aa + Am; let t;
     if (A >= As) t = prev * Td;
     else if (A >= P) t = C * ICS * R * P / A;
-    else { t = C * ICS * R * Math.max(0, logb(A, P)); if (Aa < Ta) t *= Math.max(0.43, Math.min(1, logb(Math.max(1, Aa), Ta))); }
+    else { t = C * ICS * R * Math.max(0, logb(A, P)); if (Aa < Ta) t *= Math.min(1, Aa === 1 ? 0.6 * logb(2, Ta) : logb(Aa, Ta)); }
     out.push(t); prev = t;
   }
   return out;
@@ -34,7 +35,7 @@ function taux(C, { ICS, R, Am, Ta, Td, As }, P, n) {
 
 /* série d'une dimension (diamètre en cm ou hauteur en cm) : renvoie { P, serie[Aa-1] = dimension en fin d'année Aa } */
 export function serieDimension(C, Xmaxlit, X0, o) {
-  const Amax = amaxSite(o.Amaxlit, o.ICS), As = 0.75 * Amax, n = Math.max(1, Math.round(Amax - o.Am));
+  const Amax = amaxSite(o.Amaxlit, o.ICS), As = Amax * (o.Aslit ? o.Aslit / o.Amaxlit : 0.75), n = Math.max(1, Math.round(Amax - o.Am));
   const Xmax = Xmaxlit * o.ICS * o.R, cfg = { ...o, As };
   let best = null;
   for (let P = 10; P <= 250; P++) {
@@ -48,9 +49,9 @@ export function serieDimension(C, Xmaxlit, X0, o) {
 
 /* Projection d'un arbre : essence (paramètres omag), dimensions à la plantation (H en m, dhp en cm),
    âge à la plantation Am (ans), indice de compatibilité au site ICS (0..1). */
-export function projectionOMAG(ess, { H0, D0, Am = 6, ICS = 0.7, R = 1, Ta = 6, Td = 0.97 }) {
-  const p = ess.omag, o = { ICS, R, Am, Ta, Td, Amaxlit: p.Amax };
-  const d = serieDimension(p.Cd, p.Dmax, D0, o), h = serieDimension(p.Ch, p.Hmax * 100, H0 * 100, o);
+export function projectionOMAG(ess, { H0, D0, Am = 6, ICS = 0.7, Rd = 1, Rh = 1, Ta = 6, Td }) {
+  const p = ess.omag, o = { ICS, Am, Ta, Td: Td || p.Td || 0.97, Amaxlit: p.Amax, Aslit: p.As };
+  const d = serieDimension(p.Cd, p.Dmax, D0, { ...o, R: Rd }), h = serieDimension(p.Ch, p.Hmax * 100, H0 * 100, { ...o, R: Rh });
   const n = Math.min(d.serie.length, h.serie.length);
   return { Pd: d.P, Ph: h.P, Dmax: d.Xmax, Hmax: h.Xmax / 100, annees: Array.from({ length: n }, (_, i) => ({ an: i + 1, D: d.serie[i], H: h.serie[i] / 100 })) };
 }
