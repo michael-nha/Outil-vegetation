@@ -188,7 +188,7 @@ function Resultats({ res, sel, setSel, jourVu, setJourVu }) {
       <div className="text-[10px] text-slate-500 mt-1">mm rapportés à la projection du houppier. Stress cumulé = somme des (1 − ETR/ETP) des jours feuillés. Cavitation : perte de conductance du xylème ; au-delà de 50 % (résineux) à 88 % (feuillus), risque de mortalité.</div>
     </div>
     <div className={card + " p-2"}>
-      <div className="flex items-center gap-2 mb-1"><span className={lbl}>ETR/ETP journalier</span><InfoModele id="stress" /><span className="text-[10px] text-slate-500">pluie en barres bleues (mm/j)</span></div>
+      <div className="flex items-center gap-2 mb-1"><span className={lbl}>ETR/ETP journalier</span><InfoModele id="stress" /><span className="text-[10px] text-slate-500">pluie journalière en barres bleues (axe de droite, mm/j)</span></div>
       <Courbes res={res} jourVu={jourVu} />
     </div>
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 8 }}>
@@ -215,18 +215,22 @@ function Resultats({ res, sel, setSel, jourVu, setJourVu }) {
 }
 
 function Courbes({ res, jourVu }) {
-  const W = 900, H = 220, n = res.jours.length, X = (i) => 36 + i / Math.max(1, n - 1) * (W - 50), Y = (v) => 10 + (1 - v) * (H - 40);
-  const pmax = Math.max(10, ...res.jours.map((j) => j.P));
+  const W = 900, H = 220, n = res.jours.length, X = (i) => 36 + i / Math.max(1, n - 1) * (W - 84), Y = (v) => 10 + (1 - v) * (H - 40);
+  // pluie journalière en barres, axe de droite (mm/jour) : bas du graphique jusqu'à 45 % de sa hauteur
+  const pmax = Math.ceil(Math.max(10, ...res.jours.map((j) => j.P)) / 10) * 10, hP = (H - 40) * 0.45, YP = (p) => H - 30 - p / pmax * hP;
   const ligne = (vals) => vals.map((v, i) => (v == null ? null : `${X(i)},${Y(Math.max(0, Math.min(1, v)))}`)).filter(Boolean).join(" ");
   return <svg width="100%" viewBox={`0 0 ${W} ${H}`} data-testid="courbe-etr">
     <rect x="0" y="0" width={W} height={H} fill="#0b1220" rx="6" />
-    {res.jours.map((j, i) => j.P > 0 && <rect key={i} x={X(i) - 1.5} y={H - 30 - j.P / pmax * 60} width="3" height={j.P / pmax * 60} fill="#1d4ed8" opacity="0.7" />)}
-    {[0, 0.5, 1].map((v) => <g key={v}><line x1="36" x2={W - 14} y1={Y(v)} y2={Y(v)} stroke="#334155" strokeDasharray="3 3" /><text x="30" y={Y(v) + 3} fill="#94a3b8" fontSize="10" textAnchor="end">{String(v).replace(".", ",")}</text></g>)}
+    {res.jours.map((j, i) => j.P > 0 && <rect key={i} x={X(i) - 1.5} y={YP(j.P)} width="3" height={H - 30 - YP(j.P)} fill="#1d4ed8" opacity="0.7" />)}
+    <line x1={W - 44} x2={W - 44} y1={YP(pmax)} y2={H - 30} stroke="#1d4ed8" />
+    {[0, pmax / 2, pmax].map((p) => <g key={"p" + p}><line x1={W - 44} x2={W - 40} y1={YP(p)} y2={YP(p)} stroke="#60a5fa" /><text x={W - 37} y={YP(p) + 3} fill="#60a5fa" fontSize="10">{p}</text></g>)}
+    <text x={W - 6} y={YP(pmax) - 6} fill="#60a5fa" fontSize="10" textAnchor="end">pluie mm/j</text>
+    {[0, 0.5, 1].map((v) => <g key={v}><line x1="36" x2={W - 48} y1={Y(v)} y2={Y(v)} stroke="#334155" strokeDasharray="3 3" /><text x="30" y={Y(v) + 3} fill="#94a3b8" fontSize="10" textAnchor="end">{String(v).replace(".", ",")}</text></g>)}
     {res.strate.aire > 0 && <polyline fill="none" stroke="#84cc16" strokeWidth="1.5" strokeDasharray="4 3" points={ligne(res.jours.map((j) => j.sRatio))} />}
     {res.arbres.map((a, t) => <polyline key={t} fill="none" stroke={COUL[t % COUL.length]} strokeWidth="2" points={ligne(a.jours.map((J) => (J.feuilles ? J.ratio : null)))} />)}
     {jourVu != null && <line x1={X(jourVu)} x2={X(jourVu)} y1="8" y2={H - 28} stroke="#e879f9" />}
     {res.jours.map((j, i) => j.d === 1 && <text key={"m" + i} x={X(i)} y={H - 12} fill="#94a3b8" fontSize="10">{MOIS[j.m - 1]}</text>)}
-    {res.strate.aire > 0 && <text x={W - 16} y="20" fill="#84cc16" fontSize="10" textAnchor="end">strate basse (tirets)</text>}
+    {res.strate.aire > 0 && <text x={W - 50} y="20" fill="#84cc16" fontSize="10" textAnchor="end">strate basse (tirets)</text>}
   </svg>;
 }
 
