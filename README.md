@@ -14,4 +14,4 @@ Outil d'aide à la conception pour les espaces publics : il simule, pour un ou p
 - **Bilan hydrique** : simulation horaire d'une saison (météo EPW ou Paris intégré, impluvium, arrosage) : ETR/ETP des arbres et de la strate basse, stress cumulé, potentiels hydriques et cavitation (SurEau simplifié), humidité du sol et racines par voxel. Réserve utile des sols selon Bruand et al. 2004 (sols de France), Carsel et Parrish, ou valeurs saisies.
 - **Modèles** : chaque modèle est documenté (pourquoi, source, limites) et rappelé par une infobulle.
 
-Le plan de développement est dans `docs/specifications.md`.
+Le plan de développement est dans `docs/specifications.md`. Les réponses aux questions de méthode (CC/PF, ETP, partage de l'eau, phénologie, LAI, couplage UTCI, températures) sont dans `docs/questions_reponses.md`.
