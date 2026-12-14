@@ -13,7 +13,7 @@ export const KIND_AIR = "air";
 export function voxeliser(s) {
   const { extent: E, cell, dz, prof } = s.grid;
   const nx = Math.round(2 * E / cell), ny = nx, nzs = Math.round(prof / dz);
-  const arbres = s.arbres.map(geomArbre), arbustes = s.arbustes.map(geomArbuste);
+  const arbres = s.arbres.map((a) => geomArbre(a, s)), arbustes = s.arbustes.map(geomArbuste);
   const Htop = Math.max(1, ...arbres.map((g) => g.H), ...arbustes.map((g) => g.H), ...Object.values(SURFACES).map((x) => (x.strate ? x.strate.H : 0)));
   const dza = cell, nza = Math.ceil(Htop / dza) + 1, nz = nzs + nza, N = nx * ny * nz;
   const mats = [{ id: "air", kind: KIND_AIR, label: "Air", col: null }], mIdx = { air: 0 };
@@ -115,6 +115,6 @@ export const icsDepuisVolume = (utile, ess) => 0.3 + 0.6 * Math.min(1, utile / v
 export function appliquerIcsVolume(s) {
   if (!s.arbres.some((a) => a.icsMode === "volume")) return { scene: s, ics: s.arbres.map(() => null) };
   const s0 = { ...s, arbres: s.arbres.map((a) => ({ ...a, projection: 0 })) }, b = bilanArbres(s0, voxeliser(s0));
-  const ics = s.arbres.map((a, t) => { const ess = geomArbre(a).ess; return { ics: icsDepuisVolume(b[t].utile, ess), utile: b[t].utile, vrec: volumeRecommande(ess) }; });
+  const ics = s.arbres.map((a, t) => { const ess = geomArbre(a, s).ess; return { ics: icsDepuisVolume(b[t].utile, ess), utile: b[t].utile, vrec: volumeRecommande(ess) }; });
   return { scene: { ...s, arbres: s.arbres.map((a, t) => (a.icsMode === "volume" ? { ...a, ICS: ics[t].ics } : a)) }, ics };
 }

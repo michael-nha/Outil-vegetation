@@ -3,6 +3,7 @@ import { ESSENCES, PORTS, essence } from "../physique/essences.js";
 import { CLASSES_ARBUSTE, CLASSES_CEPEE, FORCES_TIGE } from "../physique/pepiniere.js";
 import { cellCenter, cellKey, geomArbuste, paintRect } from "../physique/scene.js";
 import { PROFILS, SOLS, SUBSTRATS, SURFACES } from "../physique/sols.js";
+import { RATIOS } from "../physique/ratios.js";
 import { appliquerIcsVolume, bilanArbres, voxeliser } from "../physique/voxels.js";
 import { Plan2D } from "../ui/Plan2D.jsx";
 import { Coupe, Vue3D } from "../ui/VuesVoxels.jsx";
@@ -10,7 +11,7 @@ import { Help, InfoModele, NumIn, Row, Seg, Sel, Stat, card, fmt, lbl } from "..
 
 const OUTILS = [["select", "Sélection"], ["arbre", "Arbre"], ["arbuste", "Arbuste"], ["peindre", "Revêtement"], ["fosse", "Fosse"], ["compaction", "Compaction"], ["gomme", "Gomme"], ["coupe", "Ligne de coupe"]];
 const AIDE = {
-  select: "Clique sur un élément pour le modifier à droite. Glisse un arbre ou un arbuste pour le déplacer.",
+  select: "Clique sur un élément pour le modifier à droite. Glisse un arbre, un arbuste, une fosse ou une zone compactée pour le déplacer ; tire les poignées bleues d'une fosse ou d'une zone sélectionnée pour la redimensionner.",
   arbre: "Clique sur le plan pour planter l'arbre réglé ci-dessous.",
   arbuste: "Clique sur le plan pour placer l'arbuste réglé ci-dessous.",
   peindre: "Glisse sur le plan pour peindre le revêtement choisi (maille par maille).",
@@ -58,6 +59,7 @@ export function SceneTab({ scene, edit, undo, canUndo }) {
       {tool === "compaction" && <div className={card + " p-2"}><div className={lbl + " mb-1 flex items-center gap-1"}>Nouvelle zone compactée <InfoModele id="sol" /></div>
         <Row label="Jusqu'à (m)"><NumIn v={brush.compaction.z2} step={0.05} min={0.1} max={scene.grid.prof} set={(v) => setB("compaction", { z2: v })} /></Row>
         <Row label="Densité (g/cm³)"><NumIn v={brush.compaction.da} step={0.05} min={1} max={2.2} set={(v) => setB("compaction", { da: v })} /></Row>
+        <Help>Hors zone compactée, chaque matériau garde sa densité de référence (terre végétale 1,30, substrat de fosse 1,25, limon 1,40, remblai 1,70, grave 2,00). Une zone relève la densité jusqu'à la valeur choisie, sans jamais la baisser.</Help>
       </div>}
       <ParamsScene scene={scene} edit={edit} />
       <Legende vx={vx} />
@@ -101,6 +103,8 @@ export function SceneTab({ scene, edit, undo, canUndo }) {
           <Rect r={item} set={set} />
           <Row label="Profondeur (m)"><NumIn v={item.prof} step={0.05} min={0.3} max={scene.grid.prof} set={(v) => set({ prof: v })} /></Row>
           <Row label="Substrat"><Sel v={item.substrat} set={(v) => set({ substrat: v })} opts={SUBSTRATS.map((k) => [k, SOLS[k].label])} w={150} /></Row>
+          <Row label="Impluvium (m²)" info="impluvium"><NumIn v={item.impluvium || 0} step={5} min={0} max={2000} set={(v) => set({ impluvium: v })} /></Row>
+          <label className="flex items-center gap-2 text-[11px] text-slate-300 py-0.5"><input type="checkbox" checked={!!item.paroi} onChange={(e) => set({ paroi: e.target.checked })} />Parois étanches aux racines<InfoModele id="racines" /></label>
           <div className="text-[11px] text-slate-400 mt-1">Volume : {fmt(Math.abs((item.x2 - item.x1) * (item.y2 - item.y1)) * item.prof)} m³ (hors revêtement de surface conservé).</div>
         </>}
         {item && sel.type === "compactions" && <>
@@ -181,6 +185,7 @@ function ParamsScene({ scene, edit }) {
     <Row label="Maille (m)"><Sel v={String(g.cell)} set={(v) => setG({ cell: +v })} opts={[["0.25", "0,25"], ["0.5", "0,5"], ["1", "1"]]} w={70} /></Row>
     <Row label="Profondeur (m)"><NumIn v={g.prof} step={0.25} min={0.5} max={4} set={(v) => setG({ prof: v })} /></Row>
     <Row label="Sol en place" info="sol"><Sel v={scene.profil} set={(v) => edit((s) => { s.profil = v; })} opts={Object.entries(PROFILS).map(([k, p]) => [k, p.label])} w={130} /></Row>
+    <Row label="Croissance des arbres isolés" info={"ratio_" + ((scene.croissance && scene.croissance.ratio) || "ville")}><Sel v={(scene.croissance && scene.croissance.ratio) || "ville"} set={(v) => edit((s) => { s.croissance = { ...(s.croissance || {}), ratio: v }; })} opts={Object.entries(RATIOS).map(([k, r]) => [k, r.label])} w={130} /></Row>
     <Row label="Revêtement de fond" info="revetements"><Sel v={scene.bg} set={(v) => edit((s) => { s.bg = v; })} opts={surfOpts} w={130} /></Row>
   </div>;
 }
