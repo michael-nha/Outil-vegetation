@@ -1,0 +1,26 @@
+{
+  "name": "outil-vegetation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Simulation de l'état hydrique, de la croissance et du stockage carbone d'arbres et d'arbustes urbains — scène en voxels avec sol, fosses et compaction",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/livrables.mjs",
+    "test": "npm run test:physique && npm run build && npm run test:ui",
+    "test:physique": "node --test tests/physique/*.test.mjs",
+    "test:ui": "node --test --test-concurrency=1 tests/ui/*.test.mjs"
+  },
+  "dependencies": { "react": "18.3.1", "react-dom": "18.3.1" },
+  "devDependencies": {
+    "@babel/core": "7.26.0",
+    "@babel/preset-react": "7.26.3",
+    "@vitejs/plugin-react": "4.3.4",
+    "autoprefixer": "10.4.20",
+    "playwright": "1.63.0",
+    "postcss": "8.4.49",
+    "tailwindcss": "3.4.17",
+    "vite": "5.4.11",
+    "vite-plugin-singlefile": "2.0.3"
+  }
+}

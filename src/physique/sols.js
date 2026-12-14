@@ -1,0 +1,58 @@
+/* ============================================================
+   MATÉRIAUX DU SOL ET DES REVÊTEMENTS
+   ============================================================
+   Chaque matériau de sol porte une densité apparente « da » (g/cm³) de référence et des propriétés
+   hydriques INDICATIVES par classe de texture (teneurs en eau volumiques à la capacité au champ « tfc »
+   et au point de flétrissement « tpf », conductivité à saturation « ks » en mm/h). Elles servent à
+   l'étape 2 (bilan hydrique) et seront calées sur la littérature et les mesures (Coolveg, thèse ET).
+   « daRac » : densité apparente au-delà de laquelle l'enracinement est fortement freiné. */
+
+export const SOLS = {
+  terre_veg:   { label: "Terre végétale",          col: "#6b4f2e", da: 1.30, tfc: 0.30, tpf: 0.13, ks: 15,  daRac: 1.60, kind: "sol" },
+  terre_pierre:{ label: "Mélange terre-pierre",    col: "#7d6a55", da: 1.80, tfc: 0.15, tpf: 0.06, ks: 60,  daRac: 2.10, kind: "sol" },
+  stockholm:   { label: "Substrat type Stockholm (pierres + biochar)", col: "#4b4038", da: 1.60, tfc: 0.20, tpf: 0.07, ks: 200, daRac: 2.10, kind: "sol" },
+  substrat_fosse: { label: "Substrat de fosse (terre amendée)", col: "#5a4126", da: 1.25, tfc: 0.32, tpf: 0.12, ks: 25, daRac: 1.60, kind: "sol" },
+  limon:       { label: "Limon",                   col: "#a08463", da: 1.40, tfc: 0.33, tpf: 0.13, ks: 7,   daRac: 1.65, kind: "sol" },
+  sable:       { label: "Sable",                   col: "#d8c38e", da: 1.55, tfc: 0.10, tpf: 0.04, ks: 120, daRac: 1.80, kind: "sol" },
+  argile:      { label: "Argile",                  col: "#8a6a5a", da: 1.35, tfc: 0.40, tpf: 0.25, ks: 1,   daRac: 1.47, kind: "sol" },
+  remblai:     { label: "Remblai urbain",          col: "#8d8577", da: 1.70, tfc: 0.18, tpf: 0.08, ks: 10,  daRac: 1.75, kind: "sol" },
+  // couches de structure (sous revêtement) : peu ou pas prospectables
+  grave:       { label: "Grave non traitée (fondation)", col: "#9a9a92", da: 2.00, tfc: 0.08, tpf: 0.03, ks: 100, daRac: 1.90, kind: "structure" },
+  sable_pose:  { label: "Sable / lit de pose",     col: "#cdbb8e", da: 1.60, tfc: 0.10, tpf: 0.04, ks: 100, daRac: 1.80, kind: "structure" },
+  // couches de surface
+  enrobe:      { label: "Enrobé",                  col: "#3a3d42", kind: "surface", impermeable: true },
+  beton:       { label: "Béton",                   col: "#a7a9ac", kind: "surface", impermeable: true },
+  paves:       { label: "Pavés",                   col: "#8f8a86", kind: "surface" },
+  dalles:      { label: "Dalles",                  col: "#b9b4ad", kind: "surface" },
+  stabilise:   { label: "Stabilisé",               col: "#c9b48a", kind: "surface" },
+  paill_org:   { label: "Paillage organique (BRF, écorces)", col: "#7a5230", kind: "surface" },
+  paill_min:   { label: "Paillage minéral (gravillons)", col: "#b3aca2", kind: "surface" },
+};
+
+/* Types de surface peignables : couches depuis la surface (ep en m), coefficient de ruissellement « cr »
+   (part de la pluie qui ruisselle, valeurs usuelles d'assainissement) et strate végétale éventuelle. */
+export const SURFACES = {
+  enrobe:     { label: "Enrobé",                     col: "#3a3d42", cr: 0.95, couches: [{ m: "enrobe", ep: 0.08 }, { m: "grave", ep: 0.35 }] },
+  beton:      { label: "Béton",                      col: "#a7a9ac", cr: 0.95, couches: [{ m: "beton", ep: 0.15 }, { m: "grave", ep: 0.25 }] },
+  paves:      { label: "Pavés joints sable",         col: "#8f8a86", cr: 0.70, couches: [{ m: "paves", ep: 0.10 }, { m: "sable_pose", ep: 0.05 }, { m: "grave", ep: 0.30 }] },
+  paves_enh:  { label: "Pavés joints enherbés",      col: "#7f8f6a", cr: 0.45, couches: [{ m: "paves", ep: 0.10 }, { m: "terre_pierre", ep: 0.30 }] },
+  dalles:     { label: "Dalles sur plots / lit de pose", col: "#b9b4ad", cr: 0.80, couches: [{ m: "dalles", ep: 0.08 }, { m: "sable_pose", ep: 0.05 }, { m: "grave", ep: 0.25 }] },
+  stabilise:  { label: "Stabilisé",                  col: "#c9b48a", cr: 0.50, couches: [{ m: "stabilise", ep: 0.10 }, { m: "grave", ep: 0.20 }] },
+  terre_nue:  { label: "Sol nu",                     col: "#6b4f2e", cr: 0.25, couches: [] },
+  paill_org:  { label: "Paillage organique",         col: "#7a5230", cr: 0.05, couches: [{ m: "paill_org", ep: 0.08 }] },
+  paill_min:  { label: "Paillage minéral",           col: "#b3aca2", cr: 0.10, couches: [{ m: "paill_min", ep: 0.06 }] },
+  gazon:      { label: "Gazon",                      col: "#5c8f3a", cr: 0.20, strate: { type: "herbacee", H: 0.08, lai: 2.5 }, couches: [{ m: "terre_veg", ep: 0.3 }] },
+  prairie:    { label: "Prairie / couvre-sol",       col: "#7ea04a", cr: 0.15, strate: { type: "herbacee", H: 0.40, lai: 3.0 }, couches: [{ m: "terre_veg", ep: 0.3 }] },
+  massif:     { label: "Massif arbustif bas",        col: "#4e7a3a", cr: 0.10, strate: { type: "arbustive", H: 0.8, lai: 3.5 }, couches: [{ m: "paill_org", ep: 0.08 }, { m: "terre_veg", ep: 0.4 }] },
+};
+
+/* Profils de sol en place (sous la structure de surface), du haut vers le bas, ep en m (la dernière couche va jusqu'au fond). */
+export const PROFILS = {
+  remblai_limon: { label: "Remblai sur limon",        couches: [{ m: "remblai", ep: 0.8 }, { m: "limon", ep: 9 }] },
+  remblai_argile:{ label: "Remblai sur argile",       couches: [{ m: "remblai", ep: 0.6 }, { m: "argile", ep: 9 }] },
+  limon:         { label: "Limon (sol naturel)",      couches: [{ m: "terre_veg", ep: 0.3 }, { m: "limon", ep: 9 }] },
+  sableux:       { label: "Sol sableux",              couches: [{ m: "terre_veg", ep: 0.2 }, { m: "sable", ep: 9 }] },
+};
+
+/* Substrats de fosse proposés */
+export const SUBSTRATS = ["substrat_fosse", "terre_veg", "terre_pierre", "stockholm"];
