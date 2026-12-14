@@ -1,6 +1,6 @@
 # Spécifications : Outil végétation
 
-*État : v0.1 (étape 1), 12/12/2026.*
+*État : v0.2 (étapes 1 à 3), 14/12/2026.*
 
 ## Finalité
 
@@ -17,9 +17,9 @@ Aider un bureau d'études environnement à choisir les essences et à concevoir 
 
 | Dossier | Contenu |
 |---|---|
-| `src/physique/` | `essences`, `pepiniere`, `omag`, `sols`, `scene`, `voxels`, `modeles` ; `constantes`, `soleil`, `meteo` repris de l'outil UTCI. Sans React. |
+| `src/physique/` | `essences`, `pepiniere`, `omag`, `ratios`, `sols`, `scene`, `voxels`, `modeles` ; étape 2 : `climat`, `meteo_paris` (généré), `hydro_sol`, `racines`, `bilan` ; `constantes`, `soleil`, `meteo` repris de l'outil UTCI. Sans React. |
 | `src/ui/` | `composants` (dont `InfoModele`), `Plan2D`, `VuesVoxels` (coupe et 3D) |
-| `src/onglets/` | `SceneTab`, `EssencesTab`, `ModelesTab` |
+| `src/onglets/` | `SceneTab`, `HydroTab`, `EssencesTab`, `ModelesTab` |
 
 ## Scène
 
@@ -29,3 +29,13 @@ Aider un bureau d'études environnement à choisir les essences et à concevoir 
 - Compaction : rectangle × plage de profondeur × densité apparente imposée (sols seulement, pas les structures de chaussée). Un voxel de sol est compacté au-delà du seuil racinaire `daRac` de son matériau.
 - Air : tranches d'épaisseur `cell` ; houppier = enveloppe de révolution selon le port de l'essence entre le fût et le sommet, LAD uniforme qui restitue le LAI.
 - Volume de sol prospectable par arbre : sol non compacté dans sa fosse, ou sous l'aplomb du houppier jusqu'à 1,5 m s'il est hors fosse.
+
+## Bilan hydrique (étapes 2 et 3)
+
+- Météo horaire : EPW chargé (pluie colonne 34) ou Paris Montsouris 2025-26 intégré ; ETP de référence FAO-56 horaire.
+- Sol : van Genuchten – Mualem par texture (Carsel et Parrish), terre fine seule pour les mélanges pierreux ; compaction : porosité et Ks réduits. Réservoirs en cascade par colonne de voxels, drainage libre au fond.
+- Entrées d'eau : pluie × (1 − Cr) par maille, impluvium de chaque fosse (surface amont × 0,9), arrosage hebdomadaire sur la motte des arbres plantés.
+- Racines : RLD par voxel, front depuis la motte (vitesse par essence), accessibilité (paroi, structure, compaction NRCS), profil de Jackson ; indicateur de confinement.
+- Arbre : transpiration gs × DPV ; prélèvement Σ conductance sol-racine × (ψsol − ψcollet) ; SurEau simplifié (fermeture au P12, réserve, cavitation sans réparation).
+- Sorties : ETR/ETP journalier (arbres et strate basse), stress cumulé, ψ de base et minimal, cavitation, carte d'humidité et de racines, bilan d'eau de la scène.
+- Comparaison avec Coolveg : `docs/validation_coolveg.md`.

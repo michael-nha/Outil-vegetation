@@ -78,3 +78,25 @@ export function enveloppe(port, zc) {
     default:           return ell(0.5);
   }
 }
+
+/* ---- Traits hydrauliques et racinaires (VALEURS PROVISOIRES, ordres de grandeur) ----
+   P50 : potentiel de perte de 50 % de conductance du xylème des branches (MPa), d'après les synthèses
+   de vulnérabilité à la cavitation (Choat et al. 2012, base Xylem Functional Traits) ; à remplacer par les
+   paramètres medfate (SpParamsFR) et les critères SESAME. pente : pente de la courbe de vulnérabilité (%/MPa).
+   gsmax : conductance stomatique maximale (mol H2O/m²/s). beta : profil racinaire vertical de Jackson et al. (1996).
+   Kl : conductance hydraulique de la plante rapportée à la surface foliaire (mmol/m²/s/MPa) ; gmin : conductance
+   cuticulaire (mol/m²/s) ; Cs : réserve d'eau mobilisable de la plante (kg par m² de feuilles).
+   vRac : vitesse d'avancée du front racinaire (m/an), selon la vitesse de croissance de l'essence. */
+const P50 = {
+  platane: -2.2, tilleul_c: -2.7, tilleul_t: -2.8, erable_ch: -4.0, erable_pl: -3.0, erable_sy: -3.3, erable_mo: -4.5,
+  chene_pe: -2.8, chene_ro: -3.0, chene_ce: -3.5, chene_pu: -4.0, chene_ve: -5.5, frene_co: -2.9, frene_fl: -4.0, frene_os: -3.5,
+  micocoulier: -4.0, sophora: -3.0, fevier: -3.5, zelkova: -3.0, orme: -2.8, charme: -3.8, ostrya: -4.0, bouleau: -2.3,
+  aulne: -2.0, merisier: -3.0, poirier: -3.5, liquidambar: -2.5, ginkgo: -3.5, koelreuteria: -3.5, parrotia: -3.0,
+  alisier: -3.5, arbre_judee: -4.0, pin_pa: -3.5, pin_no: -3.3, olivier: -6.0, magnolia: -3.0, peuplier_co: -1.8,
+};
+const V_RAC = { lente: 0.3, moyenne: 0.5, rapide: 0.7 };
+for (const e of ESSENCES) {
+  const resineux = e.id.startsWith("pin_");
+  e.hyd = { P50: P50[e.id] ?? -3, pente: resineux ? 45 : 60, gsmax: e.feuillage === "persistant" ? 0.18 : 0.25, Kl: 3, gmin: 0.002, Cs: 1 };
+  e.rac = { beta: e.id.startsWith("chene") || e.id === "pin_pa" ? 0.98 : 0.97, vRac: V_RAC[e.croissance] || 0.5 };
+}

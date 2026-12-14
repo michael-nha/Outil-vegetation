@@ -67,3 +67,12 @@ test("onglets Essences et Modèles", async () => {
   assert.ok(await page.getByText("Projection de croissance OMAG").isVisible());
   assert.deepEqual(erreurs, []);
 });
+test("bilan hydrique : simulation et graphiques", async () => {
+  await bouton("Bilan hydrique").click(); await page.waitForTimeout(200);
+  await bouton("Lancer la simulation").click();
+  await page.locator('[data-testid="courbe-etr"]').waitFor({ timeout: 60000 });
+  assert.ok(await page.locator('[data-testid="courbe-psi"]').isVisible());
+  assert.ok(await page.locator('[data-testid="carte-sol"]').isVisible());
+  await page.screenshot({ path: path.join(CAP, "bilan_hydrique.png"), fullPage: true });
+  assert.deepEqual(erreurs, []);
+});

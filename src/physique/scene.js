@@ -7,12 +7,14 @@
 import { essence } from "./essences.js";
 import { agePlantation, projectionOMAG } from "./omag.js";
 import { diametreHouppier, dimensionsArbre, dimensionsArbuste, forceTige } from "./pepiniere.js";
+import { ratiosArbre } from "./ratios.js";
 
 export function sceneVide() {
   return {
     format: "outil-vegetation-scene", version: 1,
     grid: { extent: 8, cell: 0.5, dz: 0.1, prof: 2.0 },
     profil: "remblai_limon", bg: "enrobe", cells: {},
+    croissance: { ratio: "ville" },
     fosses: [], compactions: [], arbres: [], arbustes: [],
   };
 }
@@ -42,14 +44,15 @@ export const inRect = (r, x, y) => x >= Math.min(r.x1, r.x2) && x <= Math.max(r.
 export const fosseAt = (s, x, y) => s.fosses.findIndex((f) => inRect(f, x, y));
 
 /* Géométrie d'un arbre à la date affichée : dimensions à la plantation (standards pépinières ou relevé),
-   puis, si « projection » > 0 an, croissance projetée par OMAG. */
-export function geomArbre(a) {
+   puis, si « projection » > 0 an, croissance projetée par OMAG (ratio des arbres isolés selon l'hypothèse de la scène). */
+export function geomArbre(a, s) {
   const ess = essence(a.essence), d0 = dimensionsArbre(a, ess);
   const n = Math.round(a.projection || 0);
   if (n <= 0 || a.mode === "existant") return { ...d0, ess, age: null };
   const circMax = a.mode === "tige" ? forceTige(a.force).cmax : 12;
   const Am = agePlantation(circMax), D0 = d0.dhp || circMax / Math.PI;
-  const pr = projectionOMAG(ess, { H0: d0.H, D0, Am, ICS: a.ICS != null ? a.ICS : 0.7 });
+  const ICS = a.ICS != null ? a.ICS : 0.7, R = ratiosArbre(s && s.croissance ? s.croissance.ratio : "ville", ICS);
+  const pr = projectionOMAG(ess, { H0: d0.H, D0, Am, ICS, Rd: R.Rd, Rh: R.Rh });
   const y = pr.annees[Math.min(n, pr.annees.length) - 1];
   const H = Math.max(d0.H, y.H);
   return { ...d0, H, dhp: y.D, rc: Math.max(d0.rc, diametreHouppier(ess, H) / 2), fut: Math.min(d0.fut + 0.1 * n, Math.max(d0.fut, 0.35 * H)), ess, age: Am + n, Pd: pr.Pd, Ph: pr.Ph };

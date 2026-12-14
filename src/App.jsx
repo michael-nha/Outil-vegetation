@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { EssencesTab } from "./onglets/EssencesTab.jsx";
+import { HydroTab } from "./onglets/HydroTab.jsx";
 import { ModelesTab } from "./onglets/ModelesTab.jsx";
 import { SceneTab } from "./onglets/SceneTab.jsx";
 import { sceneExemple, sceneVide } from "./physique/scene.js";
@@ -20,7 +21,7 @@ export default function App() {
     try { const url = URL.createObjectURL(new Blob([text], { type: "application/json" })); const a = document.createElement("a"); a.href = url; a.download = `scene_vegetation_${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); } catch (_) {}
   };
   const importer = (e) => { const f = e.target.files[0]; if (!f) return; f.text().then((t) => { try { const o = JSON.parse(t); if (o.format !== "outil-vegetation-scene") throw 0; edit((s) => { Object.keys(s).forEach((k) => delete s[k]); Object.assign(s, o); }); setMsg(""); } catch (_) { setMsg("Fichier non reconnu."); } }); e.target.value = ""; };
-  const tabs = [["scene", "Scène"], ["essences", "Essences"], ["modeles", "Modèles"]];
+  const tabs = [["scene", "Scène"], ["hydro", "Bilan hydrique"], ["essences", "Essences"], ["modeles", "Modèles"]];
   return <div className="min-h-screen bg-slate-950 text-slate-200" style={{ fontFamily: "ui-sans-serif, system-ui" }}>
     <style>{ARB_CSS}</style>
     <div className="flex items-center gap-1 px-4 py-2 border-b border-slate-800 bg-slate-900/60">
@@ -35,6 +36,7 @@ export default function App() {
       </span>
     </div>
     {tab === "scene" && <SceneTab scene={scene} edit={edit} undo={undo} canUndo={pile.length > 0} />}
+    {tab === "hydro" && <HydroTab scene={scene} edit={edit} />}
     {tab === "essences" && <EssencesTab />}
     {tab === "modeles" && <ModelesTab />}
   </div>;
