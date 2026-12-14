@@ -119,6 +119,18 @@ export const MODELES = {
     source: "Saisie de l'utilisateur. Valeurs du matériau en place, pierres comprises. La courbe van Genuchten est recalée pour passer par ces deux points ; la porosité et la conductivité à saturation restent celles du matériau.",
     limites: "Les valeurs saisies s'appliquent quelle que soit la compaction : la compaction n'agit alors que sur la porosité, la conductivité et l'enracinement. La capacité au champ est prise au potentiel de la référence choisie (−33 ou −10 kPa).",
   },
+  phenologie: {
+    titre: "Phénologie : période feuillée",
+    pourquoi: "Un arbre caduc ne transpire pas sans feuilles : son ETP et son ETR sont nulles hors de la période feuillée, et l'eau de l'hiver recharge le sol. Les persistants gardent leurs feuilles toute l'année.",
+    source: "Hypothèse de l'outil : feuillaison du 15 avril (jour 105) au 11 novembre (jour 315), débourrement et chute progressifs sur 20 jours, dates moyennes des feuillus urbains du nord de la France (observatoires phénologiques, ordre de grandeur). Surface foliaire = LAI adulte de l'essence × projection du houppier × part feuillée.",
+    limites: "Dates identiques pour toutes les essences caduques et tous les climats : pas de débourrement selon les degrés-jours, pas d'avance liée au réchauffement, pas de chute précoce en cas de sécheresse. Persistants : pas de réduction par le froid hivernal.",
+  },
+  annees: {
+    titre: "Simulation pluriannuelle",
+    pourquoi: "Voir comment le bilan hydrique évolue quand l'arbre grandit : chaque année, l'arbre est projeté d'un an de plus (dimensions OMAG, ratio choisi pour les arbres isolés) et son front racinaire avance, puis la saison est recalculée.",
+    source: "Dimensions : projection OMAG (onglet Scène). Racines : front depuis la motte à la vitesse de l'essence (fiche Racines). Météo : la même année est répétée (fichier EPW ou Paris intégré).",
+    limites: "Pas encore de rétroaction : la croissance ne dépend pas du stress de l'année précédente, la cavitation repart de zéro chaque année et le sol repart de la réserve initiale. Cette boucle (croissance réduite par le stress, report partiel de la cavitation, LAI réduit après une année sèche) est prévue à l'étape 4.",
+  },
   racines: {
     titre: "Racines : densité par voxel, front depuis la motte",
     pourquoi: "Les racines sont représentées par une densité dans chaque cube de sol. Elles progressent depuis la motte, sont arrêtées par les parois de fosse et ralenties par la compaction. Choisi parce que la méthode colle aux voxels de la scène et reste rapide, contrairement aux modèles d'architecture (RootTyp, CPlantBox).",

@@ -59,3 +59,9 @@ export function geomArbre(a, s) {
   return { ...d0, H, dhp: y.D, rc: Math.max(d0.rc, diametreHouppier(ess, H) / 2), fut: Math.min(d0.fut + 0.1 * n, Math.max(d0.fut, 0.35 * H)), ess, age: Am + n, Pd: pr.Pd, Ph: pr.Ph };
 }
 export const geomArbuste = (b) => dimensionsArbuste(b);
+
+/* Scène à l'année « y » après l'état saisi : chaque arbre est projeté de y années de plus (OMAG), ses racines aussi.
+   Sert à la simulation pluriannuelle du bilan hydrique (même année météo répétée, sans rétroaction du stress). */
+export function sceneAnnee(s, y) {
+  return { ...s, arbres: s.arbres.map((a) => ({ ...a, projection: Math.round(a.projection || 0) + y })) };
+}

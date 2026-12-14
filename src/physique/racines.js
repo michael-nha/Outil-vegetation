@@ -22,8 +22,8 @@ export function accessibilite(m, da) {
   if (da <= p.daIdeal) return 1;
   return Math.max(0, 1 - (da - p.daIdeal) / Math.max(0.01, p.daRac - p.daIdeal));
 }
-/* années depuis la plantation retenues pour le front : arbre planté = projection (au moins 1 saison) ; existant = 30 ans */
-export const anneesRacines = (a) => (a.mode === "existant" ? 30 : Math.max(1, a.projection || 0));
+/* années depuis la plantation retenues pour le front : arbre planté = projection + 1 (la saison en cours compte) ; existant = 30 ans (+ projection) */
+export const anneesRacines = (a) => (a.mode === "existant" ? 30 + (a.projection || 0) : (a.projection || 0) + 1);
 
 export function racinesArbre(s, vx, t) {
   const { nx, ny, nzs, cell, dz, mat, da, mats, idx, xc, zc } = vx, a = s.arbres[t], g = vx.arbres[t];

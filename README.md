@@ -7,7 +7,7 @@ Outil d'aide à la conception pour les espaces publics : il simule, pour un ou p
 - Version autonome : ouvrir `livrables/Outil-vegetation.html` (double-clic, hors ligne).
 - Développement : `npm install`, puis `npm run dev`.
 
-## État (v0.3, étapes 1 à 3)
+## État (v0.4, étapes 1 à 3)
 
 - **Scène** : plan 2D pour planter des arbres (tige par force, cépée, ou existant avec dimensions relevées), placer des arbustes, peindre les revêtements (enrobé, pavés, paillages, gazon, prairie, massif…), dessiner des fosses et des zones compactées ; coupe verticale et vue 3D en voxels avec écorché du sol.
 - **Essences** : 37 essences courantes en France, avec port, dimensions adultes, LAI et paramètres de croissance OMAG (valeurs provisoires) ; projection de croissance.

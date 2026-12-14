@@ -83,15 +83,16 @@ export function simulerSaison(s, vx, met, opt = {}) {
     return { a, g, ess, R, list, LAmax, PLC: 0, W: ess.hyd.Cs * LAmax, proj: Math.PI * g.rc * g.rc, jours: [], cumul: null, motte, arrose: a.mode !== "existant" };
   });
   /* ---- boucle horaire ---- */
-  const H = indicesPeriode(met, debut, fin), jours = [], cartes = [], st0 = stock();
+  const H = indicesPeriode(met, debut, fin), jours = [], cartes = [], thetas = [], st0 = stock();
   const bil = { pluie: 0, impluvium: 0, arrosage: 0, infiltration: 0, ruissellement: 0, drainage: 0, evaporation: 0, strate: 0, transpiration: 0 };
   const strate = { ETP: 0, ETR: 0, aire: 0 }; for (let c = 0; c < NC; c++) if (surf[c].strate && kTop[c] >= 0) strate.aire += Ac;
   let jour = null;
-  const nouveauJour = (x) => { jour = { m: x.m, d: x.d, ET0: 0, P: 0, sETP: 0, sETR: 0 }; jours.push(jour); arbres.forEach((T) => T.jours.push({ ETP: 0, ETR: 0, psiPd: null, psiMin: 0, PLC: 0, feuilles: 0 })); };
+  const nouveauJour = (x) => { jour = { m: x.m, d: x.d, ET0: 0, P: 0, sETP: 0, sETR: 0, met: { Tmoy: 0, Tmin: 99, Tmax: -99, HR: 0, DPV: 0, DPVmax: 0, Rg: 0, vent: 0, n: 0 } }; jours.push(jour); arbres.forEach((T) => T.jours.push({ ETP: 0, ETR: 0, psiPd: null, psiMin: 0, PLC: 0, feuilles: 0 })); };
   for (const hi of H) {
     const x = met.h[hi]; if (!jour || jour.m !== x.m || jour.d !== x.d) nouveauJour(x);
     const ET0 = et0Horaire(x, elev) / 1000, P = x.P / 1000, D = dpvKPa(x.Ta, x.RH), jA = jourAn(x.m, x.d);
     jour.ET0 += ET0 * 1000; jour.P += P * 1000;
+    { const mt = jour.met; mt.n++; mt.Tmoy += x.Ta; mt.Tmin = Math.min(mt.Tmin, x.Ta); mt.Tmax = Math.max(mt.Tmax, x.Ta); mt.HR += x.RH; mt.DPV += D; mt.DPVmax = Math.max(mt.DPVmax, D); mt.Rg += x.Rg * 0.0036; mt.vent += x.ws; }   // météo du jour (Rg en MJ/m²/j)
     /* pluie, impluvium, arrosage, infiltration */
     const infiltre = (c, w) => {
       const k0 = kTop[c], i = c % nx, j = (c - i) / nx, vTop = idx(i, j, k0), inf = Math.min(w, pp[vTop].ks);
@@ -170,7 +171,7 @@ export function simulerSaison(s, vx, met, opt = {}) {
         th[v] -= q / dz;
       }
     }
-    if (x.hr === 23) { const carte = new Uint8Array(N); for (let v = 0; v < N; v++) if (pp[v]) carte[v] = Math.round(255 * Math.max(0, Math.min(1, (th[v] - thpf[v]) / Math.max(1e-6, thcc[v] - thpf[v])))); cartes.push(carte); }
+    if (x.hr === 23) { const carte = new Uint8Array(N); for (let v = 0; v < N; v++) if (pp[v]) carte[v] = Math.round(255 * Math.max(0, Math.min(1, (th[v] - thpf[v]) / Math.max(1e-6, thcc[v] - thpf[v])))); cartes.push(carte); const tq = new Uint8Array(N); for (let v = 0; v < N; v++) if (pp[v]) tq[v] = Math.min(255, Math.round(th[v] * 400)); thetas.push(tq); }
   }
   /* ---- synthèse ---- */
   arbres.forEach((T) => {
@@ -178,9 +179,9 @@ export function simulerSaison(s, vx, met, opt = {}) {
     T.jours.forEach((J) => { J.ratio = J.ETP > 0 ? J.ETR / J.ETP : null; if (!J.feuilles || J.ratio == null) return; nf++; ETP += J.ETP; ETR += J.ETR; stress += 1 - J.ratio; if (J.ratio < 0.5) joursStress++; psiMin = Math.min(psiMin, J.psiMin); });
     T.cumul = { ETP, ETR, ratio: ETP > 0 ? ETR / ETP : null, mmETP: ETP / T.proj, mmETR: ETR / T.proj, stress, joursStress, joursFeuilles: nf, PLCmax: T.PLC, psiMin };
   });
-  jours.forEach((J) => { J.sRatio = J.sETP > 0 ? J.sETR / J.sETP : null; });
+  jours.forEach((J) => { J.sRatio = J.sETP > 0 ? J.sETR / J.sETP : null; const mt = J.met, n = Math.max(1, mt.n); mt.Tmoy /= n; mt.HR /= n; mt.DPV /= n; mt.vent /= n; });
   return {
-    jours, cartes, bil: { ...bil, stockDebut: st0, stockFin: stock() },
+    jours, cartes, thetas, THETA_PAS: 1 / 400, sol: { pp, thcc: Float32Array.from(thcc), thpf: Float32Array.from(thpf) }, bil: { ...bil, stockDebut: st0, stockFin: stock() },
     strate: { ...strate, ratio: strate.ETP > 0 ? strate.ETR / strate.ETP : null, mmETP: strate.aire ? strate.ETP / strate.aire * 1000 : 0, mmETR: strate.aire ? strate.ETR / strate.aire * 1000 : 0 },
     arbres: arbres.map((T) => ({ jours: T.jours, cumul: T.cumul, racines: { colonise: T.R.colonise, confinement: T.R.confinement, longueur: T.R.longueur, front: T.R.front }, rld: T.R.rld, LAmax: T.LAmax, proj: T.proj })),
   };

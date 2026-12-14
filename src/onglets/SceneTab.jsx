@@ -11,7 +11,7 @@ import { Help, InfoModele, NumIn, Row, Seg, Sel, Stat, card, fmt, lbl } from "..
 
 const OUTILS = [["select", "Sélection"], ["arbre", "Arbre"], ["arbuste", "Arbuste"], ["peindre", "Revêtement"], ["fosse", "Fosse"], ["compaction", "Compaction"], ["gomme", "Gomme"], ["coupe", "Ligne de coupe"]];
 const AIDE = {
-  select: "Clique sur un élément pour le modifier à droite. Glisse un arbre ou un arbuste pour le déplacer.",
+  select: "Clique sur un élément pour le modifier à droite. Glisse un arbre, un arbuste, une fosse ou une zone compactée pour le déplacer ; tire les poignées bleues d'une fosse ou d'une zone sélectionnée pour la redimensionner.",
   arbre: "Clique sur le plan pour planter l'arbre réglé ci-dessous.",
   arbuste: "Clique sur le plan pour placer l'arbuste réglé ci-dessous.",
   peindre: "Glisse sur le plan pour peindre le revêtement choisi (maille par maille).",
@@ -59,6 +59,7 @@ export function SceneTab({ scene, edit, undo, canUndo }) {
       {tool === "compaction" && <div className={card + " p-2"}><div className={lbl + " mb-1 flex items-center gap-1"}>Nouvelle zone compactée <InfoModele id="sol" /></div>
         <Row label="Jusqu'à (m)"><NumIn v={brush.compaction.z2} step={0.05} min={0.1} max={scene.grid.prof} set={(v) => setB("compaction", { z2: v })} /></Row>
         <Row label="Densité (g/cm³)"><NumIn v={brush.compaction.da} step={0.05} min={1} max={2.2} set={(v) => setB("compaction", { da: v })} /></Row>
+        <Help>Hors zone compactée, chaque matériau garde sa densité de référence (terre végétale 1,30, substrat de fosse 1,25, limon 1,40, remblai 1,70, grave 2,00). Une zone relève la densité jusqu'à la valeur choisie, sans jamais la baisser.</Help>
       </div>}
       <ParamsScene scene={scene} edit={edit} />
       <Legende vx={vx} />
