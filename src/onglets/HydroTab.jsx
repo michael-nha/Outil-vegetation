@@ -1,8 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { simulerSaison } from "../physique/bilan.js";
 import { lireEPWHydro, meteoIntegree } from "../physique/climat.js";
+import { retentionMateriau } from "../physique/hydro_sol.js";
+import { CLASSES_AISNE, REFERENCES_SOL, REF_SOL_DEFAUT } from "../physique/retention.js";
+import { SOLS } from "../physique/sols.js";
 import { appliquerIcsVolume, voxeliser } from "../physique/voxels.js";
-import { Help, InfoModele, NumIn, Row, card, fmt, lbl, mono } from "../ui/composants.jsx";
+import { Help, InfoModele, NumIn, Row, Sel, card, fmt, lbl, mono } from "../ui/composants.jsx";
 
 const MOIS = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const COUL = ["#38bdf8", "#f59e0b", "#a78bfa", "#f472b6", "#34d399", "#fb7185"];
@@ -37,6 +40,7 @@ export function HydroTab({ scene, edit }) {
         <Row label="Arrosage des arbres plantés (L/sem.)"><NumIn v={opt.arrosage} step={10} min={0} max={500} set={(v) => setOpt((o) => ({ ...o, arrosage: v }))} /></Row>
         <Help>L'arrosage est apporté sur la motte des arbres plantés (pas des arbres existants), une fois par semaine.</Help>
       </div>
+      <SolsRetention scene={scene} edit={edit} vx={prep.vx} />
       <div className={card + " p-2"}>
         <div className={lbl + " mb-1 flex items-center gap-1"}>Fosses <InfoModele id="impluvium" /></div>
         {scene.fosses.length === 0 && <Help>Aucune fosse dans la scène.</Help>}
@@ -53,6 +57,35 @@ export function HydroTab({ scene, edit }) {
       {!res && <div className={card + " p-4 text-sm text-slate-400"}>Règle la période, l'impluvium des fosses et l'arrosage, puis lance la simulation. Le calcul suit, heure par heure, l'eau de chaque voxel de sol, les racines et l'état hydrique de chaque arbre.</div>}
       {res && <Resultats res={res} sel={sel} setSel={setSel} jourVu={jourVu} setJourVu={setJourVu} />}
     </div>
+  </div>;
+}
+
+/* Capacité au champ, point de flétrissement et réserve utile des matériaux de la scène : référence au choix
+   (une infobulle par option) ou saisie par matériau. */
+function SolsRetention({ scene, edit, vx }) {
+  const reg = scene.sol || { reference: REF_SOL_DEFAUT, manuel: {} }, ref = REFERENCES_SOL[reg.reference] ? reg.reference : REF_SOL_DEFAUT, man = reg.manuel || {};
+  const ids = [...new Set(vx.mats.map((m) => m.id))].filter((id) => SOLS[id] && SOLS[id].kind !== "surface");
+  const setReg = (f) => edit((s) => { s.sol = { reference: ref, manuel: { ...man }, ...(s.sol || {}) }; f(s.sol); });
+  const basculer = (id, on) => setReg((sl) => {
+    if (on) { const r = retentionMateriau(id, { reference: ref }); sl.manuel = { ...sl.manuel, [id]: { cc: +r.cc.toFixed(3), pf: +r.pf.toFixed(3) } }; }
+    else { const m = { ...sl.manuel }; delete m[id]; sl.manuel = m; }
+  });
+  const setVal = (id, k, v) => setReg((sl) => { sl.manuel = { ...sl.manuel, [id]: { ...sl.manuel[id], [k]: v / 100 } }; });
+  return <div className={card + " p-2"} data-testid="sols-retention">
+    <div className={lbl + " mb-1 flex items-center gap-1"}>Sols : réserve utile <InfoModele id="solHydro" /></div>
+    <Row label="Référence" info={"ret_" + ref}><Sel v={ref} set={(v) => setReg((sl) => { sl.reference = v; })} opts={Object.entries(REFERENCES_SOL).map(([k, r]) => [k, r.label])} w={150} /></Row>
+    <div className="text-[10px] text-slate-400 mt-1" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 44px 44px 40px 18px", gap: 4, alignItems: "center" }}>
+      <span>Matériau</span><span className="text-right">CC %</span><span className="text-right">PF %</span><span className="text-right">RU</span><span className="flex justify-end"><InfoModele id="ret_manuel" /></span>
+      {ids.map((id) => { const r = retentionMateriau(id, reg), m = man[id], so = SOLS[id];
+        return <React.Fragment key={id}>
+          <span className="text-slate-300 truncate" title={so.aisne ? `${so.label} : classe ${so.aisne} (${CLASSES_AISNE[so.aisne]}), horizon ${so.hz === "A" ? "de surface" : "profond"}` : so.label}>{so.label}</span>
+          {m ? <NumIn v={+(m.cc * 100).toFixed(1)} step={0.5} min={1} max={60} w="w-11" set={(v) => setVal(id, "cc", v)} /> : <span className={mono + " text-right text-slate-200"}>{fmt(r.cc * 100, 1)}</span>}
+          {m ? <NumIn v={+(m.pf * 100).toFixed(1)} step={0.5} min={0} max={50} w="w-11" set={(v) => setVal(id, "pf", v)} /> : <span className={mono + " text-right text-slate-200"}>{fmt(r.pf * 100, 1)}</span>}
+          <span className={mono + " text-right " + (m && !(m.cc > m.pf) ? "text-rose-300" : "text-slate-100")}>{m && !(m.cc > m.pf) ? "—" : fmt(r.ru, 0)}</span>
+          <input type="checkbox" title="Saisir les valeurs de ce matériau" checked={!!m} onChange={(e) => basculer(id, e.target.checked)} />
+        </React.Fragment>; })}
+    </div>
+    <Help>CC : capacité au champ, PF : point de flétrissement (% volumique du matériau en place, pierres comprises) ; RU : réserve utile en mm par m de sol, à la densité de référence. Coche une ligne pour saisir les valeurs d'un rapport de sol. Valeurs de référence indicatives.</Help>
   </div>;
 }
 

@@ -69,6 +69,12 @@ test("onglets Essences et Modèles", async () => {
 });
 test("bilan hydrique : simulation et graphiques", async () => {
   await bouton("Bilan hydrique").click(); await page.waitForTimeout(200);
+  const sols = page.locator('[data-testid="sols-retention"]');
+  assert.ok(await sols.isVisible());
+  const nIn = await sols.locator('input[type="number"]').count();
+  await sols.locator('input[type="checkbox"]').first().check(); await page.waitForTimeout(150);
+  assert.equal(await sols.locator('input[type="number"]').count(), nIn + 2);   // CC et PF saisissables
+  await sols.locator('input[type="checkbox"]').first().uncheck();
   await bouton("Lancer la simulation").click();
   await page.locator('[data-testid="courbe-etr"]').waitFor({ timeout: 60000 });
   assert.ok(await page.locator('[data-testid="courbe-psi"]').isVisible());

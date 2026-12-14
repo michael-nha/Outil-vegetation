@@ -92,8 +92,32 @@ export const MODELES = {
   solHydro: {
     titre: "Propriétés hydriques des sols : van Genuchten – Mualem",
     pourquoi: "Relation teneur en eau / potentiel / conductivité continue, nécessaire pour calculer le potentiel du sol vu par les racines et l'écoulement. C'est la loi utilisée par Hydrus et par MARIE (Coolveg).",
-    source: "van Genuchten (1980) ; paramètres moyens par texture de Carsel et Parrish (1988) ; connectivité L = −1 (Schaap et Leij 2000). Les pierres (mélange terre-pierre, substrat Stockholm, grave) réduisent l'eau retenue au prorata de la terre fine.",
-    limites: "Paramètres par texture, pas par analyse de sol. Écoulement vertical seulement, par réservoirs en cascade : pas de remontée capillaire, de nappe ni d'écoulement latéral entre fosse et sol en place. Compaction : porosité et Ks réduits selon la densité apparente (hypothèse de l'outil).",
+    source: "van Genuchten (1980) ; paramètres de texture de Carsel et Parrish (1988), recalés sur la capacité au champ et le point de flétrissement de la référence choisie (Bruand et al. 2004 ou saisie) ; connectivité L = −1 (Schaap et Leij 2000). Les pierres (mélange terre-pierre, substrat Stockholm, grave) réduisent l'eau retenue au prorata de la terre fine.",
+    limites: "Paramètres par texture sauf saisie. Écoulement vertical seulement, par réservoirs en cascade : pas de remontée capillaire, de nappe ni d'écoulement latéral entre fosse et sol en place. Compaction : porosité et Ks réduits selon la densité apparente (hypothèse de l'outil).",
+  },
+  ret_carsel: {
+    titre: "Rétention en eau : Carsel et Parrish 1988 (moyennes USDA)",
+    pourquoi: "Courbes van Genuchten moyennes par classe de texture, utilisées par Hydrus et par défaut dans de nombreux modèles. Gardée pour comparaison avec les outils américains.",
+    source: "Carsel R.F., Parrish R.S. (1988) Developing joint probability distributions of soil water retention characteristics, Water Resources Research 24(5). Capacité au champ à −33 kPa, point de flétrissement à −1,5 MPa.",
+    limites: "Moyennes de sols des États-Unis, très dispersées. Elles sous-estiment nettement la réserve utile des sols français (terre végétale environ 75 mm/m au lieu de 120 à 180 ; sable environ 1 mm/m). La compaction y réduit la réserve par la seule baisse de porosité (hypothèse de l'outil).",
+  },
+  ret_bruand25: {
+    titre: "Rétention en eau : Bruand et al. 2004, capacité au champ à pF 2,5",
+    pourquoi: "Référence française : teneurs en eau mesurées sur les sols de France (base SOLHYDRO), par classe de texture du triangle de l'Aisne et par densité apparente. La capacité au champ à pF 2,5 (−33 kPa) est la convention la plus courante.",
+    source: "Bruand A., Duval O., Cousin I. (2004) Estimation des propriétés de rétention en eau des sols à partir de la base de données SOLHYDRO : une première proposition combinant le type d'horizon, sa texture et sa densité apparente. Étude et Gestion des Sols 11(3), tableau 3. Chaque matériau de l'outil est rattaché à une classe (onglet Bilan hydrique) ; la courbe van Genuchten est recalée pour passer par ces deux points.",
+    limites: "Classes de sols agricoles et naturels, pas de terres de remblai ni de substrats urbains : le rattachement des matériaux (substrat de fosse = LAS, remblai = LSA…) est une hypothèse de l'outil. Densité interpolée dans le tableau, sans extrapolation : au-delà, la compaction n'agit plus sur la réserve, seulement sur la porosité, la conductivité et les racines. Pour les sables, pF 2,5 sous-estime l'eau retenue au champ.",
+  },
+  ret_bruand20: {
+    titre: "Rétention en eau : Bruand et al. 2004, capacité au champ à pF 2,0",
+    pourquoi: "Même référence, mais capacité au champ prise à pF 2,0 (−10 kPa). Cette valeur est plus proche de l'humidité observée deux à trois jours après une pluie dans les sols sableux et limoneux, et des valeurs de réserve utile des fiches pédologiques françaises.",
+    source: "Bruand, Duval et Cousin (2004), Étude et Gestion des Sols 11(3), tableau 3 (colonne pF 2,0). Comparaison : réserves utiles par texture de la fiche technique AFES « RU » (Al Majou et al. 2008), environ 90 à 170 mm/m.",
+    limites: "Mêmes limites que pF 2,5. Donne la réserve la plus forte des trois références : le drainage s'arrête plus tôt, l'eau reste disponible plus longtemps. À éviter pour les argiles, où pF 2,5 est plus représentatif.",
+  },
+  ret_manuel: {
+    titre: "Rétention en eau : valeurs saisies",
+    pourquoi: "Permet d'utiliser les mesures d'un rapport de sol ou d'un fournisseur de substrat (capacité au champ et point de flétrissement en % volumique) à la place de la référence.",
+    source: "Saisie de l'utilisateur. Valeurs du matériau en place, pierres comprises. La courbe van Genuchten est recalée pour passer par ces deux points ; la porosité et la conductivité à saturation restent celles du matériau.",
+    limites: "Les valeurs saisies s'appliquent quelle que soit la compaction : la compaction n'agit alors que sur la porosité, la conductivité et l'enracinement. La capacité au champ est prise au potentiel de la référence choisie (−33 ou −10 kPa).",
   },
   racines: {
     titre: "Racines : densité par voxel, front depuis la motte",

@@ -57,3 +57,22 @@ test("ratios des arbres isolés : chaque option a son infobulle et augmente ou g
   const a = { essence: "tilleul_c", mode: "tige", force: "16/18", ICS: 0.7, projection: 20 };
   assert.ok(geomArbre(a, { croissance: { ratio: "itree" } }).dhp > geomArbre(a, { croissance: { ratio: "ville" } }).dhp);
 });
+test("rétention : courbe recalée sur CC et PF, références françaises plus réalistes, saisie prise en compte", async () => {
+  const { recalerVG, REFERENCES_SOL } = await import("../../src/physique/retention.js");
+  const { retentionMateriau } = await import("../../src/physique/hydro_sol.js");
+  const f = recalerVG(0.078, 0.43, 0.30, 0.15, 0.033 * 102, 1.5 * 102), pp = { ...f, m: 1 - 1 / f.n };
+  assert.ok(Math.abs(theta(pp, -0.033) - 0.30) < 1e-4 && Math.abs(theta(pp, -1.5) - 0.15) < 1e-4);
+  for (const k in REFERENCES_SOL) assert.ok(MODELES["ret_" + k], k);
+  assert.ok(MODELES.ret_manuel);
+  const ru = (r) => retentionMateriau("terre_veg", { reference: r }).ru;
+  assert.ok(ru("carsel") < ru("bruand25") && ru("bruand25") < ru("bruand20"));
+  assert.ok(ru("bruand25") > 120 && ru("bruand25") < 180, "RU terre végétale " + ru("bruand25"));
+  assert.ok(retentionMateriau("sable", { reference: "bruand25" }).ru > 30);
+  const man = retentionMateriau("terre_pierre", { reference: "bruand25", manuel: { terre_pierre: { cc: 0.15, pf: 0.05 } } });
+  assert.ok(Math.abs(man.ru - 100) < 0.5 && man.source === "manuel");
+  // une réserve plus forte saisie pour le substrat améliore ETR/ETP de l'arbre planté
+  const s0 = sceneExemple(), r0 = simulerSaison(s0, voxeliser(s0), met, juillet);
+  const s1 = sceneExemple(); s1.sol = { reference: "bruand25", manuel: { substrat_fosse: { cc: 0.40, pf: 0.10 } } };
+  const r1 = simulerSaison(s1, voxeliser(s1), met, juillet);
+  assert.ok(r1.arbres[0].cumul.ratio > r0.arbres[0].cumul.ratio, `${r1.arbres[0].cumul.ratio} > ${r0.arbres[0].cumul.ratio}`);
+});

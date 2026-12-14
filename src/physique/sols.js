@@ -7,20 +7,23 @@
    - les paramètres de van Genuchten de la terre fine (θr « tr », θs « ts », α « a » en 1/m, n), valeurs moyennes
      par classe de texture de Carsel et Parrish (1988) ; « fines » : part du volume occupée par la terre fine
      (le reste, pierres ou graves, ne retient pas d'eau) ; « ks » : conductivité à saturation du matériau (mm/h).
-   Valeurs indicatives par texture, à caler sur des analyses de sol. */
+   - « aisne », « hz » : classe de texture du triangle de l'Aisne et type d'horizon (A surface, B profond) pour
+     les références françaises de rétention (Bruand et al. 2004, voir retention.js) ; « daFine » : densité de la
+     terre fine pour les matériaux pierreux.
+   Valeurs indicatives par texture, à caler sur des analyses de sol (saisie possible dans l'onglet Bilan hydrique). */
 
 export const SOLS = {
-  terre_veg:   { label: "Terre végétale",          col: "#6b4f2e", da: 1.30, tr: 0.078, ts: 0.43, a: 3.6, n: 1.56, fines: 1, daIdeal: 1.40, ks: 10,  daRac: 1.60, kind: "sol" },
-  terre_pierre:{ label: "Mélange terre-pierre",    col: "#7d6a55", da: 1.80, tr: 0.078, ts: 0.43, a: 3.6, n: 1.56, fines: 0.3, daIdeal: 1.90, ks: 60,  daRac: 2.10, kind: "sol" },
-  stockholm:   { label: "Substrat type Stockholm (pierres + biochar)", col: "#4b4038", da: 1.60, tr: 0.078, ts: 0.50, a: 3.6, n: 1.56, fines: 0.3, daIdeal: 1.80, ks: 200, daRac: 2.10, kind: "sol" },
-  substrat_fosse: { label: "Substrat de fosse (terre amendée)", col: "#5a4126", da: 1.25, tr: 0.078, ts: 0.46, a: 3.6, n: 1.56, fines: 1, daIdeal: 1.35, ks: 15, daRac: 1.60, kind: "sol" },
-  limon:       { label: "Limon",                   col: "#a08463", da: 1.40, tr: 0.067, ts: 0.45, a: 2.0, n: 1.41, fines: 1, daIdeal: 1.40, ks: 4.5,   daRac: 1.65, kind: "sol" },
-  sable:       { label: "Sable",                   col: "#d8c38e", da: 1.55, tr: 0.045, ts: 0.43, a: 14.5, n: 2.68, fines: 1, daIdeal: 1.60, ks: 120, daRac: 1.80, kind: "sol" },
-  argile:      { label: "Argile",                  col: "#8a6a5a", da: 1.35, tr: 0.068, ts: 0.38, a: 0.8, n: 1.09, fines: 1, daIdeal: 1.10, ks: 0.2,   daRac: 1.47, kind: "sol" },
-  remblai:     { label: "Remblai urbain",          col: "#8d8577", da: 1.70, tr: 0.065, ts: 0.41, a: 7.5, n: 1.89, fines: 0.7, daIdeal: 1.50, ks: 10,  daRac: 1.75, kind: "sol" },
+  terre_veg:   { label: "Terre végétale",          col: "#6b4f2e", da: 1.30, tr: 0.078, ts: 0.43, a: 3.6, n: 1.56, fines: 1, daIdeal: 1.40, ks: 10,  daRac: 1.60, kind: "sol", aisne: "LAS", hz: "A" },
+  terre_pierre:{ label: "Mélange terre-pierre",    col: "#7d6a55", da: 1.80, tr: 0.078, ts: 0.43, a: 3.6, n: 1.56, fines: 0.3, daIdeal: 1.90, ks: 60,  daRac: 2.10, kind: "sol", aisne: "LAS", hz: "A", daFine: 1.30 },
+  stockholm:   { label: "Substrat type Stockholm (pierres + biochar)", col: "#4b4038", da: 1.60, tr: 0.078, ts: 0.50, a: 3.6, n: 1.56, fines: 0.3, daIdeal: 1.80, ks: 200, daRac: 2.10, kind: "sol", aisne: "LAS", hz: "A", daFine: 1.30 },
+  substrat_fosse: { label: "Substrat de fosse (terre amendée)", col: "#5a4126", da: 1.25, tr: 0.078, ts: 0.46, a: 3.6, n: 1.56, fines: 1, daIdeal: 1.35, ks: 15, daRac: 1.60, kind: "sol", aisne: "LAS", hz: "A" },
+  limon:       { label: "Limon",                   col: "#a08463", da: 1.40, tr: 0.067, ts: 0.45, a: 2.0, n: 1.41, fines: 1, daIdeal: 1.40, ks: 4.5,   daRac: 1.65, kind: "sol", aisne: "LM", hz: "B" },
+  sable:       { label: "Sable",                   col: "#d8c38e", da: 1.55, tr: 0.045, ts: 0.43, a: 14.5, n: 2.68, fines: 1, daIdeal: 1.60, ks: 120, daRac: 1.80, kind: "sol", aisne: "S", hz: "B" },
+  argile:      { label: "Argile",                  col: "#8a6a5a", da: 1.35, tr: 0.068, ts: 0.38, a: 0.8, n: 1.09, fines: 1, daIdeal: 1.10, ks: 0.2,   daRac: 1.47, kind: "sol", aisne: "A", hz: "B" },
+  remblai:     { label: "Remblai urbain",          col: "#8d8577", da: 1.70, tr: 0.065, ts: 0.41, a: 7.5, n: 1.89, fines: 0.7, daIdeal: 1.50, ks: 10,  daRac: 1.75, kind: "sol", aisne: "LSA", hz: "B", daFine: 1.60 },
   // couches de structure (sous revêtement) : peu ou pas prospectables
-  grave:       { label: "Grave non traitée (fondation)", col: "#9a9a92", da: 2.00, tr: 0.057, ts: 0.41, a: 12.4, n: 2.28, fines: 0.2, daIdeal: 1.80, ks: 100, daRac: 1.90, kind: "structure" },
-  sable_pose:  { label: "Sable / lit de pose",     col: "#cdbb8e", da: 1.60, tr: 0.045, ts: 0.43, a: 14.5, n: 2.68, fines: 1, daIdeal: 1.60, ks: 100, daRac: 1.80, kind: "structure" },
+  grave:       { label: "Grave non traitée (fondation)", col: "#9a9a92", da: 2.00, tr: 0.057, ts: 0.41, a: 12.4, n: 2.28, fines: 0.2, daIdeal: 1.80, ks: 100, daRac: 1.90, kind: "structure", aisne: "S", hz: "B", daFine: 1.65 },
+  sable_pose:  { label: "Sable / lit de pose",     col: "#cdbb8e", da: 1.60, tr: 0.045, ts: 0.43, a: 14.5, n: 2.68, fines: 1, daIdeal: 1.60, ks: 100, daRac: 1.80, kind: "structure", aisne: "S", hz: "B" },
   // couches de surface
   enrobe:      { label: "Enrobé",                  col: "#3a3d42", kind: "surface", impermeable: true },
   beton:       { label: "Béton",                   col: "#a7a9ac", kind: "surface", impermeable: true },

@@ -55,7 +55,7 @@ export function simulerSaison(s, vx, met, opt = {}) {
   /* ---- sol ---- */
   const N = NC * nzs, pp = new Array(N), TS = new Float64Array(N), TR = new Float64Array(N), INV = new Float64Array(N), th = new Float64Array(N), thcc = new Float64Array(N), thpf = new Float64Array(N), lutOf = new Array(N), luts = new Map();
   for (let v = 0; v < N; v++) {
-    const m = mats[mat[v]], p = paramsHydro(m.id, da[v]); if (!p) continue;
+    const m = mats[mat[v]], p = paramsHydro(m.id, da[v], s.sol); if (!p) continue;
     pp[v] = p; TS[v] = p.ts; TR[v] = p.tr; INV[v] = NLUT / (p.ts - p.tr); thcc[v] = thetaCC(p); thpf[v] = thetaPF(p); th[v] = thpf[v] + Math.min(0.999, reserve0) * (thcc[v] - thpf[v]);
     const key = [p.tr, p.ts, p.a, p.n, p.ks].join(); if (!luts.has(key)) luts.set(key, lut(p)); lutOf[v] = luts.get(key);
   }

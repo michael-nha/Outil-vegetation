@@ -115,6 +115,7 @@ function HydroTab({ scene, edit }) {
         <Row label="Arrosage des arbres plantés (L/sem.)"><NumIn v={opt.arrosage} step={10} min={0} max={500} set={(v) => setOpt((o) => ({ ...o, arrosage: v }))} /></Row>
         <Help>L'arrosage est apporté sur la motte des arbres plantés (pas des arbres existants), une fois par semaine.</Help>
       </div>
+      <SolsRetention scene={scene} edit={edit} vx={prep.vx} />
       <div className={card + " p-2"}>
         <div className={lbl + " mb-1 flex items-center gap-1"}>Fosses <InfoModele id="impluvium" /></div>
         {scene.fosses.length === 0 && <Help>Aucune fosse dans la scène.</Help>}
@@ -131,6 +132,35 @@ function HydroTab({ scene, edit }) {
       {!res && <div className={card + " p-4 text-sm text-slate-400"}>Règle la période, l'impluvium des fosses et l'arrosage, puis lance la simulation. Le calcul suit, heure par heure, l'eau de chaque voxel de sol, les racines et l'état hydrique de chaque arbre.</div>}
       {res && <Resultats res={res} sel={sel} setSel={setSel} jourVu={jourVu} setJourVu={setJourVu} />}
     </div>
+  </div>;
+}
+
+/* Capacité au champ, point de flétrissement et réserve utile des matériaux de la scène : référence au choix
+   (une infobulle par option) ou saisie par matériau. */
+function SolsRetention({ scene, edit, vx }) {
+  const reg = scene.sol || { reference: REF_SOL_DEFAUT, manuel: {} }, ref = REFERENCES_SOL[reg.reference] ? reg.reference : REF_SOL_DEFAUT, man = reg.manuel || {};
+  const ids = [...new Set(vx.mats.map((m) => m.id))].filter((id) => SOLS[id] && SOLS[id].kind !== "surface");
+  const setReg = (f) => edit((s) => { s.sol = { reference: ref, manuel: { ...man }, ...(s.sol || {}) }; f(s.sol); });
+  const basculer = (id, on) => setReg((sl) => {
+    if (on) { const r = retentionMateriau(id, { reference: ref }); sl.manuel = { ...sl.manuel, [id]: { cc: +r.cc.toFixed(3), pf: +r.pf.toFixed(3) } }; }
+    else { const m = { ...sl.manuel }; delete m[id]; sl.manuel = m; }
+  });
+  const setVal = (id, k, v) => setReg((sl) => { sl.manuel = { ...sl.manuel, [id]: { ...sl.manuel[id], [k]: v / 100 } }; });
+  return <div className={card + " p-2"} data-testid="sols-retention">
+    <div className={lbl + " mb-1 flex items-center gap-1"}>Sols : réserve utile <InfoModele id="solHydro" /></div>
+    <Row label="Référence" info={"ret_" + ref}><Sel v={ref} set={(v) => setReg((sl) => { sl.reference = v; })} opts={Object.entries(REFERENCES_SOL).map(([k, r]) => [k, r.label])} w={150} /></Row>
+    <div className="text-[10px] text-slate-400 mt-1" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 44px 44px 40px 18px", gap: 4, alignItems: "center" }}>
+      <span>Matériau</span><span className="text-right">CC %</span><span className="text-right">PF %</span><span className="text-right">RU</span><span className="flex justify-end"><InfoModele id="ret_manuel" /></span>
+      {ids.map((id) => { const r = retentionMateriau(id, reg), m = man[id], so = SOLS[id];
+        return <React.Fragment key={id}>
+          <span className="text-slate-300 truncate" title={so.aisne ? `${so.label} : classe ${so.aisne} (${CLASSES_AISNE[so.aisne]}), horizon ${so.hz === "A" ? "de surface" : "profond"}` : so.label}>{so.label}</span>
+          {m ? <NumIn v={+(m.cc * 100).toFixed(1)} step={0.5} min={1} max={60} w="w-11" set={(v) => setVal(id, "cc", v)} /> : <span className={mono + " text-right text-slate-200"}>{fmt(r.cc * 100, 1)}</span>}
+          {m ? <NumIn v={+(m.pf * 100).toFixed(1)} step={0.5} min={0} max={50} w="w-11" set={(v) => setVal(id, "pf", v)} /> : <span className={mono + " text-right text-slate-200"}>{fmt(r.pf * 100, 1)}</span>}
+          <span className={mono + " text-right " + (m && !(m.cc > m.pf) ? "text-rose-300" : "text-slate-100")}>{m && !(m.cc > m.pf) ? "—" : fmt(r.ru, 0)}</span>
+          <input type="checkbox" title="Saisir les valeurs de ce matériau" checked={!!m} onChange={(e) => basculer(id, e.target.checked)} />
+        </React.Fragment>; })}
+    </div>
+    <Help>CC : capacité au champ, PF : point de flétrissement (% volumique du matériau en place, pierres comprises) ; RU : réserve utile en mm par m de sol, à la densité de référence. Coche une ligne pour saisir les valeurs d'un rapport de sol. Valeurs de référence indicatives.</Help>
   </div>;
 }
 
@@ -487,7 +517,7 @@ function simulerSaison(s, vx, met, opt = {}) {
   /* ---- sol ---- */
   const N = NC * nzs, pp = new Array(N), TS = new Float64Array(N), TR = new Float64Array(N), INV = new Float64Array(N), th = new Float64Array(N), thcc = new Float64Array(N), thpf = new Float64Array(N), lutOf = new Array(N), luts = new Map();
   for (let v = 0; v < N; v++) {
-    const m = mats[mat[v]], p = paramsHydro(m.id, da[v]); if (!p) continue;
+    const m = mats[mat[v]], p = paramsHydro(m.id, da[v], s.sol); if (!p) continue;
     pp[v] = p; TS[v] = p.ts; TR[v] = p.tr; INV[v] = NLUT / (p.ts - p.tr); thcc[v] = thetaCC(p); thpf[v] = thetaPF(p); th[v] = thpf[v] + Math.min(0.999, reserve0) * (thcc[v] - thpf[v]);
     const key = [p.tr, p.ts, p.a, p.n, p.ks].join(); if (!luts.has(key)) luts.set(key, lut(p)); lutOf[v] = luts.get(key);
   }
@@ -782,16 +812,29 @@ for (const e of ESSENCES) {
    ============================================================
    θ(h) = θr + (θs − θr) [1 + (α|h|)^n]^−m, m = 1 − 1/n ; K(Se) = Ks Se^L [1 − (1 − Se^(1/m))^m]², avec le paramètre
    de connectivité L = −1 recommandé par Schaap et Leij (2000) plutôt que 0,5 (meilleure conductivité en sol sec).
+   Capacité au champ et point de flétrissement : selon la référence choisie (retention.js), la courbe est recalée.
    h en m de colonne d'eau (1 MPa ≈ 102 m). θ est ramené au volume total du voxel par la part de terre fine.
    Compaction : au-delà de la densité de référence, porosité plafonnée à 1 − da/2,65 et Ks divisé par
    exp(6 × Δda) (hypothèse de l'outil : environ ÷ 6 pour + 0,3 g/cm³). */
 
 const M_PAR_MPA = 102, L_MUALEM = -1;
 const PSI_CC = -0.033, PSI_PF = -1.5;   // capacité au champ et point de flétrissement (MPa)
-function paramsHydro(id, da) {
+/* ref : réglages de sol de la scène { reference, manuel } (voir retention.js) ; par défaut la référence française. */
+function paramsHydro(id, da, ref) {
   const p = SOLS[id]; if (!p || p.kind === "surface") return null;
-  const dda = Math.max(0, (da || p.da) - p.da), ts = Math.min(p.ts, Math.max(p.tr + 0.05, 1 - (da || p.da) / 2.65 + (p.ts - (1 - p.da / 2.65))));
-  return { tr: p.tr * p.fines, ts: (dda > 0 ? ts : p.ts) * p.fines, a: p.a, n: p.n, m: 1 - 1 / p.n, ks: p.ks / 1000 * Math.exp(-6 * dda) };   // ks en m/h
+  const daV = da || p.da, dda = Math.max(0, daV - p.da), ts = Math.min(p.ts, Math.max(p.tr + 0.05, 1 - daV / 2.65 + (p.ts - (1 - p.da / 2.65))));
+  const r = (ref && REFERENCES_SOL[ref.reference]) ? ref.reference : REF_SOL_DEFAUT, psiCC = REFERENCES_SOL[r].psiCC;
+  const man = ref && ref.manuel && ref.manuel[id];
+  let tr = p.tr, tsF = dda > 0 ? ts : p.ts, a = p.a, n = p.n, cible = null;
+  if (man && man.cc > man.pf && man.pf >= 0) cible = { cc: man.cc / p.fines, pf: man.pf / p.fines };
+  else if (r !== "carsel" && p.aisne) cible = bruandCCPF(p.aisne, p.hz, (p.daFine || p.da) + (daV - p.da), r === "bruand20");
+  if (cible) { const f = recalerVG(tr, tsF, cible.cc, cible.pf, -psiCC * M_PAR_MPA, -PSI_PF * M_PAR_MPA); tr = f.tr; tsF = f.ts; a = f.a; n = f.n; }
+  return { tr: tr * p.fines, ts: tsF * p.fines, a, n, m: 1 - 1 / n, ks: p.ks / 1000 * Math.exp(-6 * dda), psiCC, source: man ? "manuel" : (cible ? r : "carsel") };   // ks en m/h
+}
+/* Capacité au champ, point de flétrissement et réserve utile (mm/m) d'un matériau à sa densité de référence. */
+function retentionMateriau(id, ref, da) {
+  const pp = paramsHydro(id, da, ref); if (!pp) return null;
+  const cc = thetaCC(pp), pf = thetaPF(pp); return { cc, pf, ru: (cc - pf) * 1000, source: pp.source };
 }
 function theta(pp, psi) {          // psi en MPa (≤ 0)
   if (psi >= 0) return pp.ts;
@@ -805,7 +848,7 @@ function conductivite(pp, th) {    // m/h
   const Se = Math.min(1, Math.max(0, (th - pp.tr) / (pp.ts - pp.tr)));
   return Se <= 0 ? 0 : pp.ks * Math.min(1, Math.pow(Se, L_MUALEM)) * Math.pow(1 - Math.pow(1 - Math.pow(Se, 1 / pp.m), pp.m), 2);
 }
-const thetaCC = (pp) => theta(pp, PSI_CC), thetaPF = (pp) => theta(pp, PSI_PF);
+const thetaCC = (pp) => theta(pp, pp.psiCC || PSI_CC), thetaPF = (pp) => theta(pp, PSI_PF);
 
 // ===== physique/meteo.js =====
 /* Repris de l'outil UTCI (michael-nha/Outil-UTCI, src/physique/meteo.js, v3.4) sans modification de la physique. */
@@ -964,8 +1007,32 @@ const MODELES = {
   solHydro: {
     titre: "Propriétés hydriques des sols : van Genuchten – Mualem",
     pourquoi: "Relation teneur en eau / potentiel / conductivité continue, nécessaire pour calculer le potentiel du sol vu par les racines et l'écoulement. C'est la loi utilisée par Hydrus et par MARIE (Coolveg).",
-    source: "van Genuchten (1980) ; paramètres moyens par texture de Carsel et Parrish (1988) ; connectivité L = −1 (Schaap et Leij 2000). Les pierres (mélange terre-pierre, substrat Stockholm, grave) réduisent l'eau retenue au prorata de la terre fine.",
-    limites: "Paramètres par texture, pas par analyse de sol. Écoulement vertical seulement, par réservoirs en cascade : pas de remontée capillaire, de nappe ni d'écoulement latéral entre fosse et sol en place. Compaction : porosité et Ks réduits selon la densité apparente (hypothèse de l'outil).",
+    source: "van Genuchten (1980) ; paramètres de texture de Carsel et Parrish (1988), recalés sur la capacité au champ et le point de flétrissement de la référence choisie (Bruand et al. 2004 ou saisie) ; connectivité L = −1 (Schaap et Leij 2000). Les pierres (mélange terre-pierre, substrat Stockholm, grave) réduisent l'eau retenue au prorata de la terre fine.",
+    limites: "Paramètres par texture sauf saisie. Écoulement vertical seulement, par réservoirs en cascade : pas de remontée capillaire, de nappe ni d'écoulement latéral entre fosse et sol en place. Compaction : porosité et Ks réduits selon la densité apparente (hypothèse de l'outil).",
+  },
+  ret_carsel: {
+    titre: "Rétention en eau : Carsel et Parrish 1988 (moyennes USDA)",
+    pourquoi: "Courbes van Genuchten moyennes par classe de texture, utilisées par Hydrus et par défaut dans de nombreux modèles. Gardée pour comparaison avec les outils américains.",
+    source: "Carsel R.F., Parrish R.S. (1988) Developing joint probability distributions of soil water retention characteristics, Water Resources Research 24(5). Capacité au champ à −33 kPa, point de flétrissement à −1,5 MPa.",
+    limites: "Moyennes de sols des États-Unis, très dispersées. Elles sous-estiment nettement la réserve utile des sols français (terre végétale environ 75 mm/m au lieu de 120 à 180 ; sable environ 1 mm/m). La compaction y réduit la réserve par la seule baisse de porosité (hypothèse de l'outil).",
+  },
+  ret_bruand25: {
+    titre: "Rétention en eau : Bruand et al. 2004, capacité au champ à pF 2,5",
+    pourquoi: "Référence française : teneurs en eau mesurées sur les sols de France (base SOLHYDRO), par classe de texture du triangle de l'Aisne et par densité apparente. La capacité au champ à pF 2,5 (−33 kPa) est la convention la plus courante.",
+    source: "Bruand A., Duval O., Cousin I. (2004) Estimation des propriétés de rétention en eau des sols à partir de la base de données SOLHYDRO : une première proposition combinant le type d'horizon, sa texture et sa densité apparente. Étude et Gestion des Sols 11(3), tableau 3. Chaque matériau de l'outil est rattaché à une classe (onglet Bilan hydrique) ; la courbe van Genuchten est recalée pour passer par ces deux points.",
+    limites: "Classes de sols agricoles et naturels, pas de terres de remblai ni de substrats urbains : le rattachement des matériaux (substrat de fosse = LAS, remblai = LSA…) est une hypothèse de l'outil. Densité interpolée dans le tableau, sans extrapolation : au-delà, la compaction n'agit plus sur la réserve, seulement sur la porosité, la conductivité et les racines. Pour les sables, pF 2,5 sous-estime l'eau retenue au champ.",
+  },
+  ret_bruand20: {
+    titre: "Rétention en eau : Bruand et al. 2004, capacité au champ à pF 2,0",
+    pourquoi: "Même référence, mais capacité au champ prise à pF 2,0 (−10 kPa). Cette valeur est plus proche de l'humidité observée deux à trois jours après une pluie dans les sols sableux et limoneux, et des valeurs de réserve utile des fiches pédologiques françaises.",
+    source: "Bruand, Duval et Cousin (2004), Étude et Gestion des Sols 11(3), tableau 3 (colonne pF 2,0). Comparaison : réserves utiles par texture de la fiche technique AFES « RU » (Al Majou et al. 2008), environ 90 à 170 mm/m.",
+    limites: "Mêmes limites que pF 2,5. Donne la réserve la plus forte des trois références : le drainage s'arrête plus tôt, l'eau reste disponible plus longtemps. À éviter pour les argiles, où pF 2,5 est plus représentatif.",
+  },
+  ret_manuel: {
+    titre: "Rétention en eau : valeurs saisies",
+    pourquoi: "Permet d'utiliser les mesures d'un rapport de sol ou d'un fournisseur de substrat (capacité au champ et point de flétrissement en % volumique) à la place de la référence.",
+    source: "Saisie de l'utilisateur. Valeurs du matériau en place, pierres comprises. La courbe van Genuchten est recalée pour passer par ces deux points ; la porosité et la conductivité à saturation restent celles du matériau.",
+    limites: "Les valeurs saisies s'appliquent quelle que soit la compaction : la compaction n'agit alors que sur la porosité, la conductivité et l'enracinement. La capacité au champ est prise au potentiel de la référence choisie (−33 ou −10 kPa).",
   },
   racines: {
     titre: "Racines : densité par voxel, front depuis la motte",
@@ -1215,6 +1282,88 @@ const RATIOS = {
 };
 const ratiosArbre = (mode, ICS) => (RATIOS[mode] || RATIOS.ville).f(ICS);
 
+// ===== physique/retention.js =====
+/* ============================================================
+   RÉTENTION EN EAU DES SOLS : CAPACITÉ AU CHAMP, POINT DE FLÉTRISSEMENT, RÉSERVE UTILE
+   ============================================================
+   Trois sources possibles, au choix dans l'outil (scene.sol.reference) :
+   - « carsel »   : courbes van Genuchten moyennes par texture (Carsel et Parrish 1988, sols des États-Unis),
+                    CC = θ(−33 kPa), PF = θ(−1,5 MPa) ;
+   - « bruand25 » : classes de pédotransfert de Bruand, Duval et Cousin (2004), sols de France (base SOLHYDRO),
+                    par texture (triangle de l'Aisne) et densité apparente : CC = θ à pF 2,5 (−33 kPa),
+                    PF = θ à pF 4,2 (−1,5 MPa) ;
+   - « bruand20 » : même source, CC = θ à pF 2,0 (−10 kPa), plus proche de la capacité au champ mesurée au
+                    champ dans les sols sableux et limoneux.
+   Toute référence peut être remplacée, matériau par matériau, par des valeurs saisies (rapport de sol) :
+   scene.sol.manuel[id] = { cc, pf } en m³/m³ du matériau en place (pierres comprises).
+   Les courbes van Genuchten utilisées par le bilan sont alors recalées (α et n) pour passer exactement par
+   CC et PF ; θs et θr restent ceux de la texture. */
+
+const REFERENCES_SOL = {
+  carsel:   { label: "Carsel et Parrish 1988 (moyennes USDA)", psiCC: -0.033 },
+  bruand25: { label: "Bruand 2004, CC à pF 2,5 (sols de France)", psiCC: -0.033 },
+  bruand20: { label: "Bruand 2004, CC à pF 2,0 (sols de France)", psiCC: -0.010 },
+};
+const REF_SOL_DEFAUT = "bruand25";
+
+/* Bruand, Duval et Cousin (2004), Étude et Gestion des Sols 11(3), tableau 3 : teneurs en eau volumiques
+   (cm³/cm³) par classe de texture du triangle de l'Aisne et densité apparente du matériau.
+   [da, θ à pF 2,0, θ à pF 2,5, θ à pF 4,2]. « A » : horizons de surface ; « B » : horizons E, B, C. */
+const BRUAND_2004 = {
+  A: {
+    ALO: [[1.1, .397, .365, .267], [1.3, .389, .356, .258]],
+    AL: [[1.3, .336, .308, .195], [1.5, .345, .322, .204]],
+    AS: [[1.3, .369, .332, .211]],
+    LA: [[1.3, .310, .289, .146], [1.5, .336, .310, .160]],
+    LAS: [[1.3, .327, .296, .155], [1.5, .315, .295, .149]],
+    LSA: [[1.5, .281, .258, .133]],
+    LM: [[1.3, .330, .271, .104], [1.5, .326, .287, .108]],
+    LMS: [[1.3, .325, .288, .143], [1.5, .300, .272, .108]],
+    LS: [[1.7, .274, .255, .102]],
+    SA: [[1.7, .267, .235, .134]],
+    SL: [[1.5, .241, .203, .113], [1.7, .230, .181, .081]],
+    S: [[1.3, .133, .108, .060], [1.5, .102, .082, .053]],
+  },
+  B: {
+    ALO: [[1.25, .496, .464, .347], [1.35, .418, .392, .314], [1.45, .398, .376, .286], [1.55, .377, .360, .283], [1.65, .328, .315, .259]],
+    AL: [[1.35, .352, .322, .226], [1.45, .345, .323, .225], [1.55, .339, .313, .228], [1.65, .335, .315, .231]],
+    AS: [[1.55, .341, .314, .231], [1.65, .299, .276, .198], [1.75, .283, .263, .198]],
+    A: [[1.65, .337, .315, .230], [1.75, .307, .289, .220]],
+    LA: [[1.45, .319, .286, .164], [1.55, .325, .287, .168]],
+    LAS: [[1.55, .311, .269, .167], [1.65, .301, .272, .152]],
+    LSA: [[1.55, .271, .237, .163], [1.65, .251, .208, .128]],
+    LM: [[1.55, .344, .297, .108]],
+    LMS: [[1.55, .312, .252, .130]],
+    SA: [[1.65, .238, .203, .131]],
+    SL: [[1.55, .202, .156, .061]],
+    S: [[1.65, .129, .093, .038]],
+  },
+};
+const CLASSES_AISNE = { ALO: "Argile lourde", AL: "Argile limoneuse", AS: "Argile sableuse", A: "Argile", LA: "Limon argileux", LAS: "Limon argilo-sableux", LSA: "Limon sablo-argileux", LM: "Limon moyen", LMS: "Limon moyen sableux", LS: "Limon sableux", SA: "Sable argileux", SL: "Sable limoneux", S: "Sable" };
+
+/* Teneurs de la terre fine (CC, PF) d'une classe à la densité da : interpolation linéaire entre les
+   densités du tableau, bornée aux densités extrêmes (pas d'extrapolation). */
+function bruandCCPF(classe, hz, da, pf2) {
+  const t = (BRUAND_2004[hz] || {})[classe] || BRUAND_2004.A[classe] || BRUAND_2004.B[classe]; if (!t) return null;
+  const c = pf2 ? 1 : 2, pick = (r) => ({ cc: r[c], pf: r[3] });
+  if (da <= t[0][0]) return pick(t[0]); if (da >= t[t.length - 1][0]) return pick(t[t.length - 1]);
+  for (let i = 1; i < t.length; i++) if (da <= t[i][0]) { const a = t[i - 1], b = t[i], w = (da - a[0]) / (b[0] - a[0]); return { cc: a[c] + w * (b[c] - a[c]), pf: a[3] + w * (b[3] - a[3]) }; }
+  return pick(t[t.length - 1]);
+}
+
+/* Recalage van Genuchten : θr et θs fixés (terre fine), on cherche n (puis α) tels que θ(hcc) = cc et
+   θ(hpf) = pf. Pour n donné, α découle de cc ; on ajuste n par dichotomie sur l'écart à pf. */
+function recalerVG(tr, ts, cc, pf, hcc, hpf) {
+  const trE = Math.min(tr, 0.6 * pf), tsE = Math.max(ts, cc + 0.03);
+  const Scc = (cc - trE) / (tsE - trE), Spf = (pf - trE) / (tsE - trE);
+  const alphaDe = (n) => { const m = 1 - 1 / n; return Math.pow(Math.pow(Scc, -1 / m) - 1, 1 / n) / hcc; };
+  const SpfDe = (n) => { const m = 1 - 1 / n, a = alphaDe(n); return Math.pow(1 + Math.pow(a * hpf, n), -m); };
+  let lo = 1.02, hi = 8;
+  for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (SpfDe(mid) > Spf) lo = mid; else hi = mid; }
+  const n = (lo + hi) / 2;
+  return { tr: trE, ts: tsE, a: alphaDe(n), n };
+}
+
 // ===== physique/scene.js =====
 /* ============================================================
    SCÈNE : description d'un projet (surface, sous-sol, végétaux)
@@ -1229,6 +1378,7 @@ function sceneVide() {
     grid: { extent: 8, cell: 0.5, dz: 0.1, prof: 2.0 },
     profil: "remblai_limon", bg: "enrobe", cells: {},
     croissance: { ratio: "ville" },
+    sol: { reference: "bruand25", manuel: {} },   // rétention en eau des sols (retention.js)
     fosses: [], compactions: [], arbres: [], arbustes: [],
   };
 }
@@ -1315,20 +1465,23 @@ function windProfile(v10, z0, d) {
    - les paramètres de van Genuchten de la terre fine (θr « tr », θs « ts », α « a » en 1/m, n), valeurs moyennes
      par classe de texture de Carsel et Parrish (1988) ; « fines » : part du volume occupée par la terre fine
      (le reste, pierres ou graves, ne retient pas d'eau) ; « ks » : conductivité à saturation du matériau (mm/h).
-   Valeurs indicatives par texture, à caler sur des analyses de sol. */
+   - « aisne », « hz » : classe de texture du triangle de l'Aisne et type d'horizon (A surface, B profond) pour
+     les références françaises de rétention (Bruand et al. 2004, voir retention.js) ; « daFine » : densité de la
+     terre fine pour les matériaux pierreux.
+   Valeurs indicatives par texture, à caler sur des analyses de sol (saisie possible dans l'onglet Bilan hydrique). */
 
 const SOLS = {
-  terre_veg:   { label: "Terre végétale",          col: "#6b4f2e", da: 1.30, tr: 0.078, ts: 0.43, a: 3.6, n: 1.56, fines: 1, daIdeal: 1.40, ks: 10,  daRac: 1.60, kind: "sol" },
-  terre_pierre:{ label: "Mélange terre-pierre",    col: "#7d6a55", da: 1.80, tr: 0.078, ts: 0.43, a: 3.6, n: 1.56, fines: 0.3, daIdeal: 1.90, ks: 60,  daRac: 2.10, kind: "sol" },
-  stockholm:   { label: "Substrat type Stockholm (pierres + biochar)", col: "#4b4038", da: 1.60, tr: 0.078, ts: 0.50, a: 3.6, n: 1.56, fines: 0.3, daIdeal: 1.80, ks: 200, daRac: 2.10, kind: "sol" },
-  substrat_fosse: { label: "Substrat de fosse (terre amendée)", col: "#5a4126", da: 1.25, tr: 0.078, ts: 0.46, a: 3.6, n: 1.56, fines: 1, daIdeal: 1.35, ks: 15, daRac: 1.60, kind: "sol" },
-  limon:       { label: "Limon",                   col: "#a08463", da: 1.40, tr: 0.067, ts: 0.45, a: 2.0, n: 1.41, fines: 1, daIdeal: 1.40, ks: 4.5,   daRac: 1.65, kind: "sol" },
-  sable:       { label: "Sable",                   col: "#d8c38e", da: 1.55, tr: 0.045, ts: 0.43, a: 14.5, n: 2.68, fines: 1, daIdeal: 1.60, ks: 120, daRac: 1.80, kind: "sol" },
-  argile:      { label: "Argile",                  col: "#8a6a5a", da: 1.35, tr: 0.068, ts: 0.38, a: 0.8, n: 1.09, fines: 1, daIdeal: 1.10, ks: 0.2,   daRac: 1.47, kind: "sol" },
-  remblai:     { label: "Remblai urbain",          col: "#8d8577", da: 1.70, tr: 0.065, ts: 0.41, a: 7.5, n: 1.89, fines: 0.7, daIdeal: 1.50, ks: 10,  daRac: 1.75, kind: "sol" },
+  terre_veg:   { label: "Terre végétale",          col: "#6b4f2e", da: 1.30, tr: 0.078, ts: 0.43, a: 3.6, n: 1.56, fines: 1, daIdeal: 1.40, ks: 10,  daRac: 1.60, kind: "sol", aisne: "LAS", hz: "A" },
+  terre_pierre:{ label: "Mélange terre-pierre",    col: "#7d6a55", da: 1.80, tr: 0.078, ts: 0.43, a: 3.6, n: 1.56, fines: 0.3, daIdeal: 1.90, ks: 60,  daRac: 2.10, kind: "sol", aisne: "LAS", hz: "A", daFine: 1.30 },
+  stockholm:   { label: "Substrat type Stockholm (pierres + biochar)", col: "#4b4038", da: 1.60, tr: 0.078, ts: 0.50, a: 3.6, n: 1.56, fines: 0.3, daIdeal: 1.80, ks: 200, daRac: 2.10, kind: "sol", aisne: "LAS", hz: "A", daFine: 1.30 },
+  substrat_fosse: { label: "Substrat de fosse (terre amendée)", col: "#5a4126", da: 1.25, tr: 0.078, ts: 0.46, a: 3.6, n: 1.56, fines: 1, daIdeal: 1.35, ks: 15, daRac: 1.60, kind: "sol", aisne: "LAS", hz: "A" },
+  limon:       { label: "Limon",                   col: "#a08463", da: 1.40, tr: 0.067, ts: 0.45, a: 2.0, n: 1.41, fines: 1, daIdeal: 1.40, ks: 4.5,   daRac: 1.65, kind: "sol", aisne: "LM", hz: "B" },
+  sable:       { label: "Sable",                   col: "#d8c38e", da: 1.55, tr: 0.045, ts: 0.43, a: 14.5, n: 2.68, fines: 1, daIdeal: 1.60, ks: 120, daRac: 1.80, kind: "sol", aisne: "S", hz: "B" },
+  argile:      { label: "Argile",                  col: "#8a6a5a", da: 1.35, tr: 0.068, ts: 0.38, a: 0.8, n: 1.09, fines: 1, daIdeal: 1.10, ks: 0.2,   daRac: 1.47, kind: "sol", aisne: "A", hz: "B" },
+  remblai:     { label: "Remblai urbain",          col: "#8d8577", da: 1.70, tr: 0.065, ts: 0.41, a: 7.5, n: 1.89, fines: 0.7, daIdeal: 1.50, ks: 10,  daRac: 1.75, kind: "sol", aisne: "LSA", hz: "B", daFine: 1.60 },
   // couches de structure (sous revêtement) : peu ou pas prospectables
-  grave:       { label: "Grave non traitée (fondation)", col: "#9a9a92", da: 2.00, tr: 0.057, ts: 0.41, a: 12.4, n: 2.28, fines: 0.2, daIdeal: 1.80, ks: 100, daRac: 1.90, kind: "structure" },
-  sable_pose:  { label: "Sable / lit de pose",     col: "#cdbb8e", da: 1.60, tr: 0.045, ts: 0.43, a: 14.5, n: 2.68, fines: 1, daIdeal: 1.60, ks: 100, daRac: 1.80, kind: "structure" },
+  grave:       { label: "Grave non traitée (fondation)", col: "#9a9a92", da: 2.00, tr: 0.057, ts: 0.41, a: 12.4, n: 2.28, fines: 0.2, daIdeal: 1.80, ks: 100, daRac: 1.90, kind: "structure", aisne: "S", hz: "B", daFine: 1.65 },
+  sable_pose:  { label: "Sable / lit de pose",     col: "#cdbb8e", da: 1.60, tr: 0.045, ts: 0.43, a: 14.5, n: 2.68, fines: 1, daIdeal: 1.60, ks: 100, daRac: 1.80, kind: "structure", aisne: "S", hz: "B" },
   // couches de surface
   enrobe:      { label: "Enrobé",                  col: "#3a3d42", kind: "surface", impermeable: true },
   beton:       { label: "Béton",                   col: "#a7a9ac", kind: "surface", impermeable: true },

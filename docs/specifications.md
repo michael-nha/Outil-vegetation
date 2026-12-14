@@ -33,7 +33,8 @@ Aider un bureau d'études environnement à choisir les essences et à concevoir 
 ## Bilan hydrique (étapes 2 et 3)
 
 - Météo horaire : EPW chargé (pluie colonne 34) ou Paris Montsouris 2025-26 intégré ; ETP de référence FAO-56 horaire.
-- Sol : van Genuchten – Mualem par texture (Carsel et Parrish), terre fine seule pour les mélanges pierreux ; compaction : porosité et Ks réduits. Réservoirs en cascade par colonne de voxels, drainage libre au fond.
+- Sol : van Genuchten – Mualem, terre fine seule pour les mélanges pierreux ; compaction : porosité et Ks réduits.
+- Capacité au champ (CC), point de flétrissement (PF) et réserve utile : référence au choix dans l'onglet Bilan hydrique (`src/physique/retention.js`) : Carsel et Parrish 1988 (USDA) ; Bruand et al. 2004 (France, triangle de l'Aisne × densité, CC à pF 2,5 par défaut ou pF 2,0) ; ou saisie par matériau (rapport de sol). La courbe van Genuchten est recalée (α, n) pour passer par CC et PF. Rôles : CC = seuil du drainage ; (θ − PF)/(CC − PF) = réserve relative (état initial, carte, évaporation du sol) ; PF = arrêt de la strate basse ; l'arbre absorbe selon ψsol − ψcollet, sans seuil. Réservoirs en cascade par colonne de voxels, drainage libre au fond.
 - Entrées d'eau : pluie × (1 − Cr) par maille, impluvium de chaque fosse (surface amont × 0,9), arrosage hebdomadaire sur la motte des arbres plantés.
 - Racines : RLD par voxel, front depuis la motte (vitesse par essence), accessibilité (paroi, structure, compaction NRCS), profil de Jackson ; indicateur de confinement.
 - Arbre : transpiration gs × DPV ; prélèvement Σ conductance sol-racine × (ψsol − ψcollet) ; SurEau simplifié (fermeture au P12, réserve, cavitation sans réparation).

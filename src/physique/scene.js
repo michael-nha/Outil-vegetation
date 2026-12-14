@@ -15,6 +15,7 @@ export function sceneVide() {
     grid: { extent: 8, cell: 0.5, dz: 0.1, prof: 2.0 },
     profil: "remblai_limon", bg: "enrobe", cells: {},
     croissance: { ratio: "ville" },
+    sol: { reference: "bruand25", manuel: {} },   // rétention en eau des sols (retention.js)
     fosses: [], compactions: [], arbres: [], arbustes: [],
   };
 }
