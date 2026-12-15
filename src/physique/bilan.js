@@ -32,6 +32,7 @@
 import { dpvKPa, et0Horaire, indicesPeriode, pressionKPa } from "./climat.js";
 import { conductivite, paramsHydro, psiDeTheta, thetaCC, thetaPF } from "./hydro_sol.js";
 import { accessibilite, racinesArbre } from "./racines.js";
+import { largeurFeuille, temperatureFeuille } from "./feuille.js";
 import { SURFACES } from "./sols.js";
 import { inRect } from "./scene.js";
 
@@ -188,7 +189,7 @@ export function simulerSaison(s, vx, met, opt = {}) {
       // prélèvement par voxel, au prorata de g_i (ψsol,i − ψcollet)
       const Sof = offre(pc), Eps = Math.min(E, Sof);
       if (Sof > 0) for (let q = 0; q < nl; q++) if (ps[q] > pc) vouloir(T.list[q].v, Eps * gs[q] * (ps[q] - pc) / Sof / 1000, 1000 + t);
-      T.hE = E; T.hEps = Eps / 1000; T.hPris = 0;
+      T.hE = E; T.hEps = Eps / 1000; T.hPris = 0; T.hLA = LA; T.hEc = Ec; T.hFcan = fcan;
       const Epot = Ec + Es, pl = Math.min(pTige, pc - E / kx);
       T.PLC = Math.max(T.PLC, plc(pTige, hy.P50, hy.pente));
       J.ETP += Epot; J.psiMin = Math.min(J.psiMin, Math.max(-20, pl)); J.PLC = T.PLC; if (x.hr === 4) J.psiPd = pc;
@@ -210,7 +211,13 @@ export function simulerSaison(s, vx, met, opt = {}) {
       if (T.hE == null) continue;
       let E = T.hE; const manque = Math.max(0, T.hEps - T.hPris) * 1000;   // kg non fournis par le sol (concurrence)
       if (manque > 0) { T.W -= manque; if (T.W < 0) { E = Math.max(0, E + T.W); T.W = 0; } }
-      T.jours[T.jours.length - 1].ETR += E; bil.transpiration += T.hPris; T.hE = null;
+      const Jt = T.jours[T.jours.length - 1]; Jt.ETR += E; bil.transpiration += T.hPris; T.hE = null;
+      // température des feuilles (bilan d'énergie) : feuille au soleil (haut du houppier) et feuille moyenne
+      const kgVersMol = 1 / (0.018 * 3600 * T.hLA), Es = Math.max(0, E - T.hEc), d = largeurFeuille(T.ess.id);
+      const tSol = temperatureFeuille(x.Ta, x.RH, x.Rg, x.ws, d, (Es / T.hFcan + Math.min(E, T.hEc)) * kgVersMol, 1);
+      const tMoy = temperatureFeuille(x.Ta, x.RH, x.Rg, x.ws, d, E * kgVersMol, T.hFcan);
+      if (Jt.TfSol == null || tSol > Jt.TfSol) Jt.TfSol = tSol; if (Jt.TfMoy == null || tMoy > Jt.TfMoy) Jt.TfMoy = tMoy;
+      if (Jt.dTf == null || tSol - x.Ta > Jt.dTf) Jt.dTf = tSol - x.Ta;
     }
     /* redistribution gravitaire et drainage */
     for (let c = 0; c < NC; c++) {
@@ -228,7 +235,8 @@ export function simulerSaison(s, vx, met, opt = {}) {
   arbres.forEach((T) => {
     let ETP = 0, ETR = 0, stress = 0, joursStress = 0, psiMin = 0, nf = 0;
     T.jours.forEach((J) => { J.ratio = J.ETP > 0 ? J.ETR / J.ETP : null; if (!J.feuilles || J.ratio == null) return; nf++; ETP += J.ETP; ETR += J.ETR; stress += 1 - J.ratio; if (J.ratio < 0.5) joursStress++; psiMin = Math.min(psiMin, J.psiMin); });
-    T.cumul = { ETP, ETR, ratio: ETP > 0 ? ETR / ETP : null, mmETP: ETP / T.proj, mmETR: ETR / T.proj, stress, joursStress, joursFeuilles: nf, PLCmax: T.PLC, psiMin };
+    let TfMax = null, dTs = 0, nT = 0; T.jours.forEach((J) => { if (J.TfSol == null) return; if (TfMax == null || J.TfSol > TfMax) TfMax = J.TfSol; dTs += J.dTf; nT++; });
+    T.cumul = { ETP, ETR, ratio: ETP > 0 ? ETR / ETP : null, mmETP: ETP / T.proj, mmETR: ETR / T.proj, stress, joursStress, joursFeuilles: nf, PLCmax: T.PLC, psiMin, TfMax, dTfMoy: nT ? dTs / nT : null };
   });
   arbustes.forEach((B) => {
     let ETP = 0, ETR = 0, stress = 0, nf = 0;

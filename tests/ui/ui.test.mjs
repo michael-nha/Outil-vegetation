@@ -88,6 +88,7 @@ test("bilan hydrique : simulation et graphiques", async () => {
   await page.locator('[data-testid="courbe-etr"]').waitFor({ timeout: 60000 });
   assert.ok(await page.locator('[data-testid="courbe-psi"]').isVisible());
   assert.ok(await page.locator('[data-testid="courbe-meteo"]').isVisible());
+  assert.ok(await page.locator('[data-testid="courbe-feuilles"]').isVisible());
   assert.ok(await page.locator('[data-testid="carte-sol"]').isVisible());
   // courbes alignées : même largeur affichée
   const be = await page.locator('[data-testid="courbe-etr"]').boundingBox(), bp = await page.locator('[data-testid="courbe-psi"]').boundingBox();

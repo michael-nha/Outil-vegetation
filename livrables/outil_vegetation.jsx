@@ -215,19 +215,21 @@ function Resultats({ res, sel, setSel, jourVu, setJourVu }) {
           <th className="text-right"><span className="inline-flex items-center gap-1">ETR/ETP <InfoModele id="stress" /></span></th>
           <th className="text-right">Stress cumulé (j)</th><th className="text-right">Jours ETR/ETP &lt; 0,5</th>
           <th className="text-right"><span className="inline-flex items-center gap-1">ψ feuille min (MPa) <InfoModele id="sureau" /></span></th><th className="text-right">Cavitation max</th>
-          <th className="text-right"><span className="inline-flex items-center gap-1">Sol colonisé (m³) <InfoModele id="racines" /></span></th><th className="text-right">Confinement</th></tr></thead>
+          <th className="text-right"><span className="inline-flex items-center gap-1">Sol colonisé (m³) <InfoModele id="racines" /></span></th><th className="text-right">Confinement</th>
+          <th className="text-right"><span className="inline-flex items-center gap-1">T feuille max (°C) <InfoModele id="tfeuille" /></span></th><th className="text-right">Feuille − air (K)</th></tr></thead>
         <tbody>{res.arbres.map((a, i) => { const c = a.cumul, e = res.vx.arbres[i].ess; return <tr key={i} onClick={() => setSel(i)} className={`cursor-pointer ${sel === i ? "text-sky-200 bg-sky-500/10" : ""}`}>
           <td style={{ color: COUL[i % COUL.length] }}>A{i + 1}</td><td>{e.nom} <span className="text-slate-500">({e.feuillage === "persistant" ? "persistant" : "caduc"})</span></td>
           <td className="text-right">{fmt(c.ETP, 0)}</td><td className="text-right">{fmt(c.ETR, 0)}</td><td className="text-right">{fmt(c.mmETP, 0)} / {fmt(c.mmETR, 0)}</td>
           <td className="text-right">{fmt(c.ratio, 2)}</td><td className="text-right">{fmt(c.stress, 0)}</td><td className="text-right">{c.joursStress}</td>
           <td className="text-right">{fmt(c.psiMin, 2)}</td><td className={`text-right ${c.PLCmax > 0.5 ? "text-rose-300" : ""}`}>{fmt(c.PLCmax * 100, 0)} %</td>
-          <td className="text-right">{fmt(a.racines.colonise, 1)}</td><td className="text-right">{fmt(a.racines.confinement * 100, 0)} %</td></tr>; })}
+          <td className="text-right">{fmt(a.racines.colonise, 1)}</td><td className="text-right">{fmt(a.racines.confinement * 100, 0)} %</td>
+          <td className="text-right">{fmt(c.TfMax, 1)}</td><td className="text-right">{c.dTfMoy == null ? "—" : "+" + fmt(c.dTfMoy, 1)}</td></tr>; })}
           {(res.arbustes || []).map((a, q) => <tr key={"b" + q} className="text-lime-200/80"><td>B{q + 1}</td><td>Arbuste isolé <span className="text-slate-500">({sc.arbustes[q].feuillage === "persistant" ? "persistant" : "caduc"}) <InfoModele id="arbustesHydro" /></span></td>
-            <td className="text-right">{fmt(a.cumul.ETP, 0)}</td><td className="text-right">{fmt(a.cumul.ETR, 0)}</td><td className="text-right">{fmt(a.cumul.mmETP, 0)} / {fmt(a.cumul.mmETR, 0)}</td><td className="text-right">{fmt(a.cumul.ratio, 2)}</td><td className="text-right">{fmt(a.cumul.stress, 0)}</td><td colSpan={5} /></tr>)}
-          {res.strate.aire > 0 && <tr className="text-slate-400"><td>—</td><td>Strate basse ({fmt(res.strate.aire, 0)} m²) <InfoModele id="strateRacines" /></td><td className="text-right">{fmt(res.strate.ETP * 1000, 0)}</td><td className="text-right">{fmt(res.strate.ETR * 1000, 0)}</td><td className="text-right">{fmt(res.strate.mmETP, 0)} / {fmt(res.strate.mmETR, 0)}</td><td className="text-right">{fmt(res.strate.ratio, 2)}</td><td colSpan={6} /></tr>}
+            <td className="text-right">{fmt(a.cumul.ETP, 0)}</td><td className="text-right">{fmt(a.cumul.ETR, 0)}</td><td className="text-right">{fmt(a.cumul.mmETP, 0)} / {fmt(a.cumul.mmETR, 0)}</td><td className="text-right">{fmt(a.cumul.ratio, 2)}</td><td className="text-right">{fmt(a.cumul.stress, 0)}</td><td colSpan={7} /></tr>)}
+          {res.strate.aire > 0 && <tr className="text-slate-400"><td>—</td><td>Strate basse ({fmt(res.strate.aire, 0)} m²) <InfoModele id="strateRacines" /></td><td className="text-right">{fmt(res.strate.ETP * 1000, 0)}</td><td className="text-right">{fmt(res.strate.ETR * 1000, 0)}</td><td className="text-right">{fmt(res.strate.mmETP, 0)} / {fmt(res.strate.mmETR, 0)}</td><td className="text-right">{fmt(res.strate.ratio, 2)}</td><td colSpan={8} /></tr>}
         </tbody>
       </table>
-      <div className="text-[10px] text-slate-500 mt-1">mm rapportés à la projection du houppier. Stress cumulé = somme des (1 − ETR/ETP) des jours feuillés. Cavitation : perte de conductance du xylème ; au-delà de 50 % (résineux) à 88 % (feuillus), risque de mortalité.</div>
+      <div className="text-[10px] text-slate-500 mt-1">mm rapportés à la projection du houppier. Stress cumulé = somme des (1 − ETR/ETP) des jours feuillés. Cavitation : perte de conductance du xylème ; au-delà de 50 % (résineux) à 88 % (feuillus), risque de mortalité. T feuille : maximum de la saison, feuille au soleil ; feuille − air : écart maximal du jour, moyenné sur les jours feuillés.</div>
     </div>
     <div className={card + " p-2"}>
       <div className="flex items-center gap-2 mb-1 flex-wrap"><span className={lbl}>ETR/ETP journalier</span><InfoModele id="stress" /><InfoModele id="phenologie" />
@@ -242,6 +244,11 @@ function Resultats({ res, sel, setSel, jourVu, setJourVu }) {
       <div className="flex items-center gap-2 mb-1"><span className={lbl}>Arbre A{sel + 1} : potentiels et cavitation</span><InfoModele id="sureau" />
         <span className="text-[11px] text-slate-300">{J.d} {MOIS[J.m - 1]} : ψ base {fmt(res.arbres[sel].jours[jourVu].psiPd, 2)} MPa · ψ min {fmt(res.arbres[sel].jours[jourVu].psiMin, 2)} MPa · cavitation {fmt(res.arbres[sel].jours[jourVu].PLC * 100, 0)} %</span></div>
       <Potentiels a={res.arbres[sel]} jours={res.jours} ess={res.vx.arbres[sel].ess} jourVu={jourVu} setJourVu={setJourVu} />
+    </div>
+    <div className={card + " p-2"}>
+      <div className="flex items-center gap-2 mb-1 flex-wrap"><span className={lbl}>Arbre A{sel + 1} : température des feuilles</span><InfoModele id="tfeuille" />
+        <span className="text-[11px] text-slate-300">{J.d} {MOIS[J.m - 1]} : air max {fmt(J.met.Tmax, 1)} °C · feuille au soleil {fmt(res.arbres[sel].jours[jourVu].TfSol, 1)} °C · feuille moyenne {fmt(res.arbres[sel].jours[jourVu].TfMoy, 1)} °C</span></div>
+      <CourbeFeuilles res={res} t={sel} jourVu={jourVu} setJourVu={setJourVu} />
     </div>
     <CarteSol res={res} t={sel} jour={jourVu} y={sc.arbres[sel] ? sc.arbres[sel].y : 0} />
     <div className={card + " p-2"}>
@@ -312,6 +319,21 @@ function CourbeMeteo({ res, jourVu, setJourVu }) {
       {V.series.map(([k, l, c], q) => <text key={"l" + k} x={GW - GR - 4 - q * 40} y="24" fill={c} fontSize="10" textAnchor="end">{l}</text>)}
     </Graphe>
   </div>;
+}
+
+/* maxima journaliers : air, feuille au soleil, feuille moyenne (jours feuillés) */
+function CourbeFeuilles({ res, t, jourVu, setJourVu }) {
+  const H = 170, X = axeJours(res.jours.length), a = res.arbres[t];
+  const vals = res.jours.flatMap((j, i) => [j.met.Tmax, a.jours[i].TfSol, a.jours[i].TfMoy]).filter((v) => v != null);
+  const lo = Math.floor(Math.min(...vals) / 5) * 5, hi = Math.ceil(Math.max(...vals) / 5) * 5, Y = (v) => 14 + (1 - (v - lo) / Math.max(1, hi - lo)) * (H - 44);
+  const ligne = (f) => res.jours.map((j, i) => (f(j, i) == null ? null : `${X(i)},${Y(f(j, i))}`)).filter(Boolean).join(" ");
+  return <Graphe res={res} H={H} jourVu={jourVu} setJourVu={setJourVu} testid="courbe-feuilles">
+    {[lo, Math.round((lo + hi) / 10) * 5, hi].map((y) => <g key={y}><line x1={GL} x2={GW - GR} y1={Y(y)} y2={Y(y)} stroke="#334155" strokeDasharray="3 3" /><text x={GL - 6} y={Y(y) + 3} fill="#94a3b8" fontSize="10" textAnchor="end">{fmt(y, 0)}</text></g>)}
+    <polyline fill="none" stroke="#94a3b8" strokeWidth="1.5" points={ligne((j) => j.met.Tmax)} />
+    <polyline fill="none" stroke="#22c55e" strokeWidth="1.5" points={ligne((j, i) => a.jours[i].TfMoy)} />
+    <polyline fill="none" stroke="#f97316" strokeWidth="2" points={ligne((j, i) => a.jours[i].TfSol)} />
+    <text x={GL + 4} y="10" fill="#94a3b8" fontSize="9">°C, maxima du jour : air</text><text x={GL + 124} y="10" fill="#f97316" fontSize="9">feuille au soleil</text><text x={GL + 214} y="10" fill="#22c55e" fontSize="9">feuille moyenne du houppier</text>
+  </Graphe>;
 }
 
 function Potentiels({ a, jours, ess, jourVu, setJourVu }) {
@@ -805,7 +827,7 @@ function simulerSaison(s, vx, met, opt = {}) {
       // prélèvement par voxel, au prorata de g_i (ψsol,i − ψcollet)
       const Sof = offre(pc), Eps = Math.min(E, Sof);
       if (Sof > 0) for (let q = 0; q < nl; q++) if (ps[q] > pc) vouloir(T.list[q].v, Eps * gs[q] * (ps[q] - pc) / Sof / 1000, 1000 + t);
-      T.hE = E; T.hEps = Eps / 1000; T.hPris = 0;
+      T.hE = E; T.hEps = Eps / 1000; T.hPris = 0; T.hLA = LA; T.hEc = Ec; T.hFcan = fcan;
       const Epot = Ec + Es, pl = Math.min(pTige, pc - E / kx);
       T.PLC = Math.max(T.PLC, plc(pTige, hy.P50, hy.pente));
       J.ETP += Epot; J.psiMin = Math.min(J.psiMin, Math.max(-20, pl)); J.PLC = T.PLC; if (x.hr === 4) J.psiPd = pc;
@@ -827,7 +849,13 @@ function simulerSaison(s, vx, met, opt = {}) {
       if (T.hE == null) continue;
       let E = T.hE; const manque = Math.max(0, T.hEps - T.hPris) * 1000;   // kg non fournis par le sol (concurrence)
       if (manque > 0) { T.W -= manque; if (T.W < 0) { E = Math.max(0, E + T.W); T.W = 0; } }
-      T.jours[T.jours.length - 1].ETR += E; bil.transpiration += T.hPris; T.hE = null;
+      const Jt = T.jours[T.jours.length - 1]; Jt.ETR += E; bil.transpiration += T.hPris; T.hE = null;
+      // température des feuilles (bilan d'énergie) : feuille au soleil (haut du houppier) et feuille moyenne
+      const kgVersMol = 1 / (0.018 * 3600 * T.hLA), Es = Math.max(0, E - T.hEc), d = largeurFeuille(T.ess.id);
+      const tSol = temperatureFeuille(x.Ta, x.RH, x.Rg, x.ws, d, (Es / T.hFcan + Math.min(E, T.hEc)) * kgVersMol, 1);
+      const tMoy = temperatureFeuille(x.Ta, x.RH, x.Rg, x.ws, d, E * kgVersMol, T.hFcan);
+      if (Jt.TfSol == null || tSol > Jt.TfSol) Jt.TfSol = tSol; if (Jt.TfMoy == null || tMoy > Jt.TfMoy) Jt.TfMoy = tMoy;
+      if (Jt.dTf == null || tSol - x.Ta > Jt.dTf) Jt.dTf = tSol - x.Ta;
     }
     /* redistribution gravitaire et drainage */
     for (let c = 0; c < NC; c++) {
@@ -845,7 +873,8 @@ function simulerSaison(s, vx, met, opt = {}) {
   arbres.forEach((T) => {
     let ETP = 0, ETR = 0, stress = 0, joursStress = 0, psiMin = 0, nf = 0;
     T.jours.forEach((J) => { J.ratio = J.ETP > 0 ? J.ETR / J.ETP : null; if (!J.feuilles || J.ratio == null) return; nf++; ETP += J.ETP; ETR += J.ETR; stress += 1 - J.ratio; if (J.ratio < 0.5) joursStress++; psiMin = Math.min(psiMin, J.psiMin); });
-    T.cumul = { ETP, ETR, ratio: ETP > 0 ? ETR / ETP : null, mmETP: ETP / T.proj, mmETR: ETR / T.proj, stress, joursStress, joursFeuilles: nf, PLCmax: T.PLC, psiMin };
+    let TfMax = null, dTs = 0, nT = 0; T.jours.forEach((J) => { if (J.TfSol == null) return; if (TfMax == null || J.TfSol > TfMax) TfMax = J.TfSol; dTs += J.dTf; nT++; });
+    T.cumul = { ETP, ETR, ratio: ETP > 0 ? ETR / ETP : null, mmETP: ETP / T.proj, mmETR: ETR / T.proj, stress, joursStress, joursFeuilles: nf, PLCmax: T.PLC, psiMin, TfMax, dTfMoy: nT ? dTs / nT : null };
   });
   arbustes.forEach((B) => {
     let ETP = 0, ETR = 0, stress = 0, nf = 0;
@@ -1017,6 +1046,52 @@ for (const e of ESSENCES) {
   const resineux = e.id.startsWith("pin_");
   e.hyd = { P50: P50[e.id] ?? -3, pente: resineux ? 45 : 60, gsmax: e.feuillage === "persistant" ? 0.18 : 0.25, Kl: 3, gmin: 0.002, Cs: 1 };
   e.rac = { beta: e.id.startsWith("chene") || e.id === "pin_pa" ? 0.98 : 0.97, vRac: V_RAC[e.croissance] || 0.5 };
+}
+
+// ===== physique/feuille.js =====
+/* ============================================================
+   TEMPÉRATURE DES FEUILLES : bilan d'énergie d'une feuille (Campbell et Norman 1998, chap. 14)
+   ============================================================
+   Par m² de feuille (deux faces) :
+     rayonnement absorbé = aCL × (Rg dessus + albédo du sol × Rg dessous) + εf × (L ciel + L sol)
+                        = 2 εf σ Tf⁴ + 2 cp gHa (Tf − Ta) + λ E
+   - aCL = 0,5 : absorptivité moyenne des feuilles pour le rayonnement solaire (PAR 0,85, proche infrarouge 0,2) ;
+   - L ciel : émissivité de l'air de Brutsaert (1975), 1,24 (ea/Ta)^(1/7), ciel clair ;
+   - L sol : sol à la température de l'air (pas encore de température de surface du sol) ;
+   - gHa = 1,4 × 0,135 √(u/d) mol/m²/s par face (convection forcée, × 1,4 pour la turbulence en extérieur),
+     d = 0,72 × largeur de feuille, u = 0,7 × vent à 10 m (vent dans le houppier) ;
+   - E : transpiration de la feuille issue du bilan hydrique (stomates, potentiels, sécheresse), en mol/m²/s ;
+   - feuille au soleil : rayonnement global plein, transpiration de la feuille de haut de houppier ;
+     feuille moyenne : rayonnement et transpiration moyens du houppier (facteur d'ombrage interne, loi de Beer).
+   La température est obtenue par Newton sur l'équation complète (Tf⁴ non linéarisé). */
+
+const SIGMA = 5.67e-8, CP_AIR = 29.3, LAMBDA_EAU = 44000, EPS_FEUILLE = 0.97, A_SOLAIRE = 0.5, ALBEDO_SOL = 0.15;
+
+/* largeur caractéristique des feuilles (m), ordre de grandeur par essence (folioles pour les feuilles composées) ;
+   valeurs provisoires */
+const LARGEUR_FEUILLE = {
+  platane: 0.15, tilleul_c: 0.05, tilleul_t: 0.08, erable_ch: 0.06, erable_pl: 0.12, erable_sy: 0.12, erable_mo: 0.05,
+  chene_pe: 0.06, chene_ro: 0.10, chene_ce: 0.06, chene_pu: 0.05, chene_ve: 0.03, frene_co: 0.03, frene_fl: 0.03, frene_os: 0.02,
+  micocoulier: 0.04, sophora: 0.02, fevier: 0.01, zelkova: 0.04, orme: 0.05, charme: 0.04, ostrya: 0.04, bouleau: 0.04,
+  aulne: 0.06, merisier: 0.05, poirier: 0.04, liquidambar: 0.10, ginkgo: 0.05, koelreuteria: 0.03, parrotia: 0.06,
+  alisier: 0.07, arbre_judee: 0.09, pin_pa: 0.002, pin_no: 0.002, olivier: 0.012, magnolia: 0.10, peuplier_co: 0.08,
+};
+const largeurFeuille = (id) => LARGEUR_FEUILLE[id] ?? 0.05;
+
+/* Ta °C, RH %, Rg W/m² (global horizontal), vent m/s à 10 m, d largeur de feuille (m),
+   Eleaf transpiration (mol/m²/s de feuille), fRay part du rayonnement global reçue (1 au soleil) → Tf °C */
+function temperatureFeuille(Ta, RH, Rg, vent, d, Eleaf, fRay = 1) {
+  const TK = Ta + 273.15, es = 0.6108 * Math.exp(17.27 * Ta / (Ta + 237.3)), ea = es * RH / 100;
+  const epsCiel = Math.min(1, 1.24 * Math.pow(ea * 10 / TK, 1 / 7)), Lciel = epsCiel * SIGMA * TK ** 4, Lsol = SIGMA * TK ** 4;
+  const Rabs = A_SOLAIRE * Math.max(0, Rg) * fRay * (1 + ALBEDO_SOL) + EPS_FEUILLE * (Lciel + Lsol);
+  const u = Math.max(0.2, 0.7 * vent), gHa = 1.4 * 0.135 * Math.sqrt(u / (0.72 * Math.max(0.001, d)));
+  const LE = LAMBDA_EAU * Math.max(0, Eleaf);
+  let T = TK;
+  for (let it = 0; it < 30; it++) {
+    const f = Rabs - 2 * EPS_FEUILLE * SIGMA * T ** 4 - 2 * CP_AIR * gHa * (T - TK) - LE, df = -8 * EPS_FEUILLE * SIGMA * T ** 3 - 2 * CP_AIR * gHa;
+    const dT = f / df; T -= dT; if (Math.abs(dT) < 1e-4) break;
+  }
+  return T - 273.15;
 }
 
 // ===== physique/hydro_sol.js =====
@@ -1276,6 +1351,12 @@ const MODELES = {
     pourquoi: "Les arbustes placés sur le plan puisent dans les mêmes voxels que les arbres et la strate basse ; ils entrent dans le partage de l'eau et ont leur propre ETR/ETP.",
     source: "ETP = Kc × ET0 × projection du houppier, Kc = 1,0 (arbuste isolé bien alimenté, FAO-56 ordre de grandeur pour les ligneux bas). Zone racinaire : cylindre de rayon 1,5 × houppier et de profondeur 0,3 + 0,4 × H (au plus 1,2 m), profil de Jackson β = 0,97 (arbustes), réduit par la compaction comme pour les arbres. Feuillage caduc (période feuillée des arbres) ou persistant, au choix.",
     limites: "Valeurs génériques, provisoires : pas d'essence d'arbuste, pas de potentiel hydrique ni de cavitation, racines fixes (pas de croissance). Kc à préciser par essence avec la base SESAME (étape 4).",
+  },
+  tfeuille: {
+    titre: "Température des feuilles : bilan d'énergie de la feuille",
+    pourquoi: "La température des feuilles dépend de ce qu'elles absorbent (soleil, ciel, sol), de ce qu'elles perdent par rayonnement et convection, et surtout de leur transpiration. Quand l'arbre manque d'eau, les stomates se ferment et la feuille chauffe au-dessus de l'air : c'est le lien direct entre l'état hydrique simulé et le confort thermique (UTCI). La transpiration utilisée est celle du bilan hydrique, heure par heure.",
+    source: "Campbell G.S., Norman J.M. (1998) An Introduction to Environmental Biophysics, chap. 7 et 14 : bilan des deux faces, absorptivité solaire 0,5, émissivité 0,97, conductance de couche limite 1,4 × 0,135 √(u/d). Émissivité du ciel clair : Brutsaert (1975). Largeur des feuilles par essence : ordre de grandeur (valeurs provisoires). Feuille au soleil : rayonnement global plein et transpiration de haut de houppier ; feuille moyenne : rayonnement et transpiration moyens (loi de Beer, k = 0,5).",
+    limites: "Rayonnement global horizontal, sans ombre des bâtiments ni orientation des feuilles ; ciel supposé clair pour le rayonnement thermique ; sol à la température de l'air (une chaussée chaude réchaufferait les feuilles basses : à reprendre avec la température de surface de l'outil UTCI). Vent dans le houppier = 0,7 × vent à 10 m. Valeurs maximales journalières affichées.",
   },
   racines: {
     titre: "Racines : densité par voxel, front depuis la motte",

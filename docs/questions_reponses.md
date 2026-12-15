@@ -49,6 +49,6 @@ L'outil UTCI représente un houppier par un ellipsoïde de transmittance fixe. A
 **Faut-il itérer la croissance après le bilan hydrique ?**
 Oui (étape 4) : chaque année, dimensions et racines de l'année n → bilan de la saison → accroissement OMAG × réducteur de stress (stress cumulé ou ETR/ETP, comme le modificateur hydrique de 3-PG), report partiel de la cavitation (environ moitié réparée par le nouveau xylème), LAI réduit après une année très sèche. En attendant, la simulation pluriannuelle de la v0.4 projette l'arbre d'un an par an sans rétroaction.
 
-**Température du sol et des feuilles : méthode conseillée**
+**Température du sol et des feuilles : méthode conseillée** (T feuille réalisée en v0.6 : feuille au soleil et feuille moyenne, maxima journaliers ; sol supposé à la température de l'air en attendant la température de surface)
 - Feuille : bilan d'énergie de la feuille (Campbell et Norman 1998) avec rayonnement absorbé, grande longueur d'onde, convection (vent, taille de feuille) et chaleur latente issue du bilan hydrique. La feuille dépasse l'air quand les stomates ferment : lien direct avec l'UTCI.
 - Sol : reprendre (copie) la conduction multicouche de l'outil UTCI, avec des propriétés thermiques dépendant de l'humidité de chaque voxel ; Tsurf en vue Scène, T à 10–30 cm pour les racines.
