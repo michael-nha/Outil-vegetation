@@ -149,6 +149,7 @@ function ArbusteForm({ b, set }) {
     {b.mode === "conteneur" ? <Row label="Hauteur (cm)"><Sel v={b.classe || "60/80"} set={(v) => set({ classe: v })} opts={CLASSES_ARBUSTE.map((c) => [c, c])} w={90} /></Row> : <>
       <Row label="Hauteur (m)"><NumIn v={b.H ?? 1.5} step={0.1} min={0.2} max={6} set={(v) => set({ H: v })} /></Row>
       <Row label="Ø (m)"><NumIn v={b.Dh ?? 1.5} step={0.1} min={0.2} max={8} set={(v) => set({ Dh: v })} /></Row></>}
+    <Row label="Feuillage" info="arbustesHydro"><Seg v={b.feuillage === "persistant" ? "persistant" : "caduc"} set={(v) => set({ feuillage: v })} opts={[["caduc", "Caduc"], ["persistant", "Persistant"]]} /></Row>
     <div className="text-[10px] text-slate-500">Dimensions dessinées : H {fmt(geomArbuste(b).H)} m · Ø {fmt(2 * geomArbuste(b).rc)} m</div>
   </div>;
 }

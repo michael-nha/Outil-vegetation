@@ -131,6 +131,24 @@ export const MODELES = {
     source: "Dimensions : projection OMAG (onglet Scène). Racines : front depuis la motte à la vitesse de l'essence (fiche Racines). Météo : la même année est répétée (fichier EPW ou Paris intégré).",
     limites: "Pas encore de rétroaction : la croissance ne dépend pas du stress de l'année précédente, la cavitation repart de zéro chaque année et le sol repart de la réserve initiale. Cette boucle (croissance réduite par le stress, report partiel de la cavitation, LAI réduit après une année sèche) est prévue à l'étape 4.",
   },
+  partage: {
+    titre: "Partage de l'eau entre racines (prélèvement simultané)",
+    pourquoi: "Dans la réalité, toutes les racines absorbent en même temps : dans un même volume de sol, la plante qui y a le plus de racines et le potentiel le plus bas prend le plus. Chaque heure, l'outil calcule tous les prélèvements voulus (arbres, arbustes, strate basse) sur le même état du sol ; si un voxel ne peut pas tout fournir, chacun est réduit dans la même proportion. Aucune plante n'est servie avant une autre du fait de l'ordre de calcul. Le « premier servi » par la position reste : la pluie s'infiltre par le haut, donc les racines superficielles (gazon) captent d'abord l'eau des petites pluies.",
+    source: "Principe des modèles multi-plantes à potentiels (absorption proportionnelle à la conductance racinaire × écart de potentiel, Gardner 1960), comme les modèles multi-cohortes où les plantes absorbent simultanément dans des couches de sol partagées (medfate, De Cáceres et al. 2021). Le partage proportionnel quand un voxel ne peut pas tout fournir est une hypothèse de l'outil. Évaporation du sol retirée avant, en surface.",
+    limites: "Strate basse et arbustes : demande Kc × ET0 réduite par Feddes, sans potentiel de plante. Si un arbre est privé d'une partie de l'eau par la concurrence, sa réserve interne comble l'écart, puis sa transpiration baisse. Pas de redistribution hydraulique nocturne par les racines.",
+  },
+  strateRacines: {
+    titre: "Strate basse : profil racinaire",
+    pourquoi: "Un gazon ou une prairie concentre ses racines dans les premiers centimètres. Sa demande est répartie sur sa profondeur racinaire selon ce profil, ce qui la met en concurrence avec les racines superficielles de l'arbre là où elle est réellement active.",
+    source: "Jackson et al. (1996) Oecologia 108 : profil 1 − β^z, β = 0,943 pour les prairies tempérées (environ 45 % des racines dans les 10 premiers centimètres). ETP = Kc × ET0 (FAO-56) ; réduction de Feddes entre −0,05 et −1,5 MPa couche par couche.",
+    limites: "Pas de compensation : une couche sèche n'est pas remplacée par une couche humide plus profonde. Profondeur racinaire fixe par type de surface (gazon 0,3 m, prairie 0,5 m, massif 0,7 m).",
+  },
+  arbustesHydro: {
+    titre: "Arbustes isolés : transpiration et racines",
+    pourquoi: "Les arbustes placés sur le plan puisent dans les mêmes voxels que les arbres et la strate basse ; ils entrent dans le partage de l'eau et ont leur propre ETR/ETP.",
+    source: "ETP = Kc × ET0 × projection du houppier, Kc = 1,0 (arbuste isolé bien alimenté, FAO-56 ordre de grandeur pour les ligneux bas). Zone racinaire : cylindre de rayon 1,5 × houppier et de profondeur 0,3 + 0,4 × H (au plus 1,2 m), profil de Jackson β = 0,97 (arbustes), réduit par la compaction comme pour les arbres. Feuillage caduc (période feuillée des arbres) ou persistant, au choix.",
+    limites: "Valeurs génériques, provisoires : pas d'essence d'arbuste, pas de potentiel hydrique ni de cavitation, racines fixes (pas de croissance). Kc à préciser par essence avec la base SESAME (étape 4).",
+  },
   racines: {
     titre: "Racines : densité par voxel, front depuis la motte",
     pourquoi: "Les racines sont représentées par une densité dans chaque cube de sol. Elles progressent depuis la motte, sont arrêtées par les parois de fosse et ralenties par la compaction. Choisi parce que la méthode colle aux voxels de la scène et reste rapide, contrairement aux modèles d'architecture (RootTyp, CPlantBox).",

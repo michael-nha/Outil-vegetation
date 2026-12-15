@@ -27,7 +27,10 @@ C'est la même formule : Penman-Monteith FAO-56 pour un gazon de référence. L'
 
 **Les bilans des arbres sont-ils séparés ou communs ?**
 Communs : une seule réserve, la teneur en eau de chaque voxel. Ordre à chaque heure : infiltration (pluie, impluvium, arrosage), évaporation du sol (voxel de surface), strate basse (jusqu'à sa profondeur d'enracinement), arbres (au prorata conductance racinaire × écart de potentiel), puis drainage. La strate basse se sert donc la première dans les horizons superficiels ; les arbres compensent par leurs racines profondes.
-Limites : ordre séquentiel (strate puis A1, A2…), arbustes isolés hors bilan, pas de redistribution hydraulique nocturne. Proposé : partage de l'eau de chaque voxel au prorata des demandes, arbustes isolés dans le bilan.
+Jusqu'à la v0.4, l'ordre était séquentiel (strate puis A1, A2…) et les arbustes isolés hors bilan.
+
+**Prorata ou « premières racines servies » ? (v0.5)**
+Le « premier servi » de la v0.4 venait de l'ordre de calcul, pas des racines. Depuis la v0.5, toutes les racines absorbent en même temps : chaque plante calcule ce qu'elle tirerait de chaque voxel (arbre : conductance de ses racines × écart ψsol − ψcollet ; strate basse et arbustes : Kc × ET0 répartie selon leur profil racinaire, réduite par Feddes) ; si le voxel ne peut pas tout fournir, chacun est réduit dans la même proportion. Les racines denses et les plantes les plus « assoiffées » prennent donc le plus. Le « premier servi » par la position reste : la pluie s'infiltre par le haut et les racines superficielles du gazon (profil de Jackson, β = 0,943) captent d'abord l'eau des petites pluies. Les arbustes isolés ont désormais une zone racinaire, une transpiration et un ETR/ETP. Reste non modélisé : la redistribution hydraulique nocturne par les racines.
 
 ## Retours du 15/12 (v0.4)
 
