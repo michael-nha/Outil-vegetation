@@ -134,7 +134,7 @@ function Resultats({ res, sel, setSel, jourVu, setJourVu }) {
   const b = res.bil, dS = b.stockFin - b.stockDebut, sc = res.scene, J = res.jours[jourVu];
   return <>
     <div className={card + " p-2"}>
-      <div className={lbl + " mb-1"}>Arbres : bilan de la saison</div>
+      <div className={lbl + " mb-1 flex items-center gap-1"}>Arbres, arbustes et strate basse : bilan de la saison <InfoModele id="partage" /></div>
       <table className="w-full text-[11px] text-slate-300">
         <thead><tr className="text-slate-500 text-left"><th>#</th><th>Essence</th>
           <th className="text-right">ETP (L)</th><th className="text-right">ETR (L)</th><th className="text-right">ETP / ETR (mm)</th>
@@ -148,7 +148,9 @@ function Resultats({ res, sel, setSel, jourVu, setJourVu }) {
           <td className="text-right">{fmt(c.ratio, 2)}</td><td className="text-right">{fmt(c.stress, 0)}</td><td className="text-right">{c.joursStress}</td>
           <td className="text-right">{fmt(c.psiMin, 2)}</td><td className={`text-right ${c.PLCmax > 0.5 ? "text-rose-300" : ""}`}>{fmt(c.PLCmax * 100, 0)} %</td>
           <td className="text-right">{fmt(a.racines.colonise, 1)}</td><td className="text-right">{fmt(a.racines.confinement * 100, 0)} %</td></tr>; })}
-          {res.strate.aire > 0 && <tr className="text-slate-400"><td>—</td><td>Strate basse ({fmt(res.strate.aire, 0)} m²)</td><td className="text-right">{fmt(res.strate.ETP * 1000, 0)}</td><td className="text-right">{fmt(res.strate.ETR * 1000, 0)}</td><td className="text-right">{fmt(res.strate.mmETP, 0)} / {fmt(res.strate.mmETR, 0)}</td><td className="text-right">{fmt(res.strate.ratio, 2)}</td><td colSpan={6} /></tr>}
+          {(res.arbustes || []).map((a, q) => <tr key={"b" + q} className="text-lime-200/80"><td>B{q + 1}</td><td>Arbuste isolé <span className="text-slate-500">({sc.arbustes[q].feuillage === "persistant" ? "persistant" : "caduc"}) <InfoModele id="arbustesHydro" /></span></td>
+            <td className="text-right">{fmt(a.cumul.ETP, 0)}</td><td className="text-right">{fmt(a.cumul.ETR, 0)}</td><td className="text-right">{fmt(a.cumul.mmETP, 0)} / {fmt(a.cumul.mmETR, 0)}</td><td className="text-right">{fmt(a.cumul.ratio, 2)}</td><td className="text-right">{fmt(a.cumul.stress, 0)}</td><td colSpan={5} /></tr>)}
+          {res.strate.aire > 0 && <tr className="text-slate-400"><td>—</td><td>Strate basse ({fmt(res.strate.aire, 0)} m²) <InfoModele id="strateRacines" /></td><td className="text-right">{fmt(res.strate.ETP * 1000, 0)}</td><td className="text-right">{fmt(res.strate.ETR * 1000, 0)}</td><td className="text-right">{fmt(res.strate.mmETP, 0)} / {fmt(res.strate.mmETR, 0)}</td><td className="text-right">{fmt(res.strate.ratio, 2)}</td><td colSpan={6} /></tr>}
         </tbody>
       </table>
       <div className="text-[10px] text-slate-500 mt-1">mm rapportés à la projection du houppier. Stress cumulé = somme des (1 − ETR/ETP) des jours feuillés. Cavitation : perte de conductance du xylème ; au-delà de 50 % (résineux) à 88 % (feuillus), risque de mortalité.</div>
@@ -169,12 +171,12 @@ function Resultats({ res, sel, setSel, jourVu, setJourVu }) {
     </div>
     <CarteSol res={res} t={sel} jour={jourVu} y={sc.arbres[sel] ? sc.arbres[sel].y : 0} />
     <div className={card + " p-2"}>
-      <div className={lbl + " mb-1"}>Bilan d'eau de la scène (m³)</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0,1fr))", gap: 4 }} className={"text-[11px] text-slate-300 " + mono}>
+      <div className={lbl + " mb-1 flex items-center gap-1"}>Bilan d'eau de la scène (m³) <InfoModele id="partage" /></div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0,1fr))", gap: 4 }} className={"text-[11px] text-slate-300 " + mono}>
         <span>Pluie {fmt(b.pluie)}</span><span>Impluvium {fmt(b.impluvium)}</span><span>Arrosage {fmt(b.arrosage)}</span><span>Ruissellé {fmt(b.ruissellement)}</span><span>Infiltré {fmt(b.infiltration)}</span>
-        <span>Drainé {fmt(b.drainage)}</span><span>Évaporé {fmt(b.evaporation)}</span><span>Strate basse {fmt(b.strate)}</span><span>Arbres {fmt(b.transpiration)}</span><span>Δ stock {fmt(dS)}</span>
+        <span>Drainé {fmt(b.drainage)}</span><span>Évaporé {fmt(b.evaporation)}</span><span>Strate basse {fmt(b.strate)}</span><span>Arbres {fmt(b.transpiration)}</span><span>Arbustes {fmt(b.arbustes || 0)}</span><span>Δ stock {fmt(dS)}</span>
       </div>
-      <div className="text-[10px] text-slate-500 mt-1">Contrôle : infiltré − drainé − évaporé − strate − arbres = Δ stock ({fmt(b.infiltration - b.drainage - b.evaporation - b.strate - b.transpiration - dS, 3)} m³ d'écart).</div>
+      <div className="text-[10px] text-slate-500 mt-1">Contrôle : infiltré − drainé − évaporé − strate − arbres − arbustes = Δ stock ({fmt(b.infiltration - b.drainage - b.evaporation - b.strate - b.transpiration - (b.arbustes || 0) - dS, 3)} m³ d'écart).</div>
     </div>
   </>;
 }

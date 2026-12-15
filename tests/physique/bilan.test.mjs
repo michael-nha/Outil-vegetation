@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sceneExemple, geomArbre } from "../../src/physique/scene.js";
+import { sceneExemple, geomArbre, paintRect } from "../../src/physique/scene.js";
 import { voxeliser } from "../../src/physique/voxels.js";
 import { meteoIntegree, et0Horaire } from "../../src/physique/climat.js";
 import { simulerSaison, plc, psi12 } from "../../src/physique/bilan.js";
@@ -38,9 +38,11 @@ test("racines : une paroi étanche ou une compaction réduit le sol colonisé", 
 });
 test("bilan : conservation de l'eau et ETR ≤ ETP", () => {
   const s = sceneExemple(), r = simulerSaison(s, voxeliser(s), met, juillet), b = r.bil;
-  const ecart = b.infiltration - b.drainage - b.evaporation - b.strate - b.transpiration - (b.stockFin - b.stockDebut);
+  const ecart = b.infiltration - b.drainage - b.evaporation - b.strate - b.transpiration - b.arbustes - (b.stockFin - b.stockDebut);
   assert.ok(Math.abs(ecart) < 1e-6, "écart " + ecart);
   for (const a of r.arbres) { assert.ok(a.cumul.ETR <= a.cumul.ETP + 1e-9); assert.ok(a.cumul.ratio >= 0 && a.cumul.ratio <= 1); }
+  assert.ok(r.arbustes.length > 0 && b.arbustes > 0, "les arbustes isolés transpirent");
+  for (const a of r.arbustes) assert.ok(a.cumul.ratio >= 0 && a.cumul.ratio <= 1 + 1e-9);
 });
 test("bilan : un impluvium et l'arrosage améliorent ETR/ETP de l'arbre planté", () => {
   const s = sceneExemple(), r0 = simulerSaison(s, voxeliser(s), met, juillet);
@@ -75,4 +77,21 @@ test("rétention : courbe recalée sur CC et PF, références françaises plus r
   const s1 = sceneExemple(); s1.sol = { reference: "bruand25", manuel: { substrat_fosse: { cc: 0.40, pf: 0.10 } } };
   const r1 = simulerSaison(s1, voxeliser(s1), met, juillet);
   assert.ok(r1.arbres[0].cumul.ratio > r0.arbres[0].cumul.ratio, `${r1.arbres[0].cumul.ratio} > ${r0.arbres[0].cumul.ratio}`);
+});
+test("partage de l'eau : simultané, sans priorité liée à l'ordre des arbres", () => {
+  // deux arbres identiques dans une même fosse : mêmes ETR quel que soit leur ordre dans la liste
+  const fab = (inv) => { const s = sceneExemple(); s.arbres = [{ x: -1.25, y: 0.25, essence: "tilleul_c", mode: "tige", force: "16/18", projection: 3, ICS: 0.7 }, { x: 1.25, y: 0.25, essence: "tilleul_c", mode: "tige", force: "16/18", projection: 3, ICS: 0.7 }]; s.arbustes = []; if (inv) s.arbres.reverse(); return s; };
+  const r = simulerSaison(fab(false), voxeliser(fab(false)), met, juillet), q = simulerSaison(fab(true), voxeliser(fab(true)), met, juillet);
+  const e = (x) => x.arbres.map((a) => a.cumul.ETR);
+  assert.ok(r.arbres[0].racines.colonise > 0 && geomArbre(fab(false).arbres[0], fab(false)).rc < 1.25, "racines qui se croisent, houppiers séparés");
+  assert.ok(Math.abs(e(r)[0] - e(q)[1]) < 1e-6 * Math.max(1, e(r)[0]) && Math.abs(e(r)[1] - e(q)[0]) < 1e-6 * Math.max(1, e(r)[1]), `${e(r)} / ${e(q)}`);
+});
+test("partage de l'eau : un gazon sous l'arbre lui prend de l'eau en surface", async () => {
+  const { SURFACES } = await import("../../src/physique/sols.js");
+  const s = sceneExemple(); s.arbustes = []; s.arbres = [s.arbres[1]]; const a = s.arbres[0];
+  paintRect(s, a.x - 3, a.y - 3, a.x + 3, a.y + 3, "gazon");
+  const Kc = SURFACES.gazon.strate.Kc;
+  SURFACES.gazon.strate.Kc = 0; const r0 = simulerSaison(s, voxeliser(s), met, juillet);   // gazon qui ne transpire pas
+  SURFACES.gazon.strate.Kc = Kc; const r1 = simulerSaison(s, voxeliser(s), met, juillet);
+  assert.ok(r1.arbres[0].cumul.ETR < r0.arbres[0].cumul.ETR, `${r1.arbres[0].cumul.ETR} < ${r0.arbres[0].cumul.ETR}`);
 });
