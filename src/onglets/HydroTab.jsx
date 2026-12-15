@@ -141,19 +141,21 @@ function Resultats({ res, sel, setSel, jourVu, setJourVu }) {
           <th className="text-right"><span className="inline-flex items-center gap-1">ETR/ETP <InfoModele id="stress" /></span></th>
           <th className="text-right">Stress cumulé (j)</th><th className="text-right">Jours ETR/ETP &lt; 0,5</th>
           <th className="text-right"><span className="inline-flex items-center gap-1">ψ feuille min (MPa) <InfoModele id="sureau" /></span></th><th className="text-right">Cavitation max</th>
-          <th className="text-right"><span className="inline-flex items-center gap-1">Sol colonisé (m³) <InfoModele id="racines" /></span></th><th className="text-right">Confinement</th></tr></thead>
+          <th className="text-right"><span className="inline-flex items-center gap-1">Sol colonisé (m³) <InfoModele id="racines" /></span></th><th className="text-right">Confinement</th>
+          <th className="text-right"><span className="inline-flex items-center gap-1">T feuille max (°C) <InfoModele id="tfeuille" /></span></th><th className="text-right">Feuille − air (K)</th></tr></thead>
         <tbody>{res.arbres.map((a, i) => { const c = a.cumul, e = res.vx.arbres[i].ess; return <tr key={i} onClick={() => setSel(i)} className={`cursor-pointer ${sel === i ? "text-sky-200 bg-sky-500/10" : ""}`}>
           <td style={{ color: COUL[i % COUL.length] }}>A{i + 1}</td><td>{e.nom} <span className="text-slate-500">({e.feuillage === "persistant" ? "persistant" : "caduc"})</span></td>
           <td className="text-right">{fmt(c.ETP, 0)}</td><td className="text-right">{fmt(c.ETR, 0)}</td><td className="text-right">{fmt(c.mmETP, 0)} / {fmt(c.mmETR, 0)}</td>
           <td className="text-right">{fmt(c.ratio, 2)}</td><td className="text-right">{fmt(c.stress, 0)}</td><td className="text-right">{c.joursStress}</td>
           <td className="text-right">{fmt(c.psiMin, 2)}</td><td className={`text-right ${c.PLCmax > 0.5 ? "text-rose-300" : ""}`}>{fmt(c.PLCmax * 100, 0)} %</td>
-          <td className="text-right">{fmt(a.racines.colonise, 1)}</td><td className="text-right">{fmt(a.racines.confinement * 100, 0)} %</td></tr>; })}
+          <td className="text-right">{fmt(a.racines.colonise, 1)}</td><td className="text-right">{fmt(a.racines.confinement * 100, 0)} %</td>
+          <td className="text-right">{fmt(c.TfMax, 1)}</td><td className="text-right">{c.dTfMoy == null ? "—" : "+" + fmt(c.dTfMoy, 1)}</td></tr>; })}
           {(res.arbustes || []).map((a, q) => <tr key={"b" + q} className="text-lime-200/80"><td>B{q + 1}</td><td>Arbuste isolé <span className="text-slate-500">({sc.arbustes[q].feuillage === "persistant" ? "persistant" : "caduc"}) <InfoModele id="arbustesHydro" /></span></td>
-            <td className="text-right">{fmt(a.cumul.ETP, 0)}</td><td className="text-right">{fmt(a.cumul.ETR, 0)}</td><td className="text-right">{fmt(a.cumul.mmETP, 0)} / {fmt(a.cumul.mmETR, 0)}</td><td className="text-right">{fmt(a.cumul.ratio, 2)}</td><td className="text-right">{fmt(a.cumul.stress, 0)}</td><td colSpan={5} /></tr>)}
-          {res.strate.aire > 0 && <tr className="text-slate-400"><td>—</td><td>Strate basse ({fmt(res.strate.aire, 0)} m²) <InfoModele id="strateRacines" /></td><td className="text-right">{fmt(res.strate.ETP * 1000, 0)}</td><td className="text-right">{fmt(res.strate.ETR * 1000, 0)}</td><td className="text-right">{fmt(res.strate.mmETP, 0)} / {fmt(res.strate.mmETR, 0)}</td><td className="text-right">{fmt(res.strate.ratio, 2)}</td><td colSpan={6} /></tr>}
+            <td className="text-right">{fmt(a.cumul.ETP, 0)}</td><td className="text-right">{fmt(a.cumul.ETR, 0)}</td><td className="text-right">{fmt(a.cumul.mmETP, 0)} / {fmt(a.cumul.mmETR, 0)}</td><td className="text-right">{fmt(a.cumul.ratio, 2)}</td><td className="text-right">{fmt(a.cumul.stress, 0)}</td><td colSpan={7} /></tr>)}
+          {res.strate.aire > 0 && <tr className="text-slate-400"><td>—</td><td>Strate basse ({fmt(res.strate.aire, 0)} m²) <InfoModele id="strateRacines" /></td><td className="text-right">{fmt(res.strate.ETP * 1000, 0)}</td><td className="text-right">{fmt(res.strate.ETR * 1000, 0)}</td><td className="text-right">{fmt(res.strate.mmETP, 0)} / {fmt(res.strate.mmETR, 0)}</td><td className="text-right">{fmt(res.strate.ratio, 2)}</td><td colSpan={8} /></tr>}
         </tbody>
       </table>
-      <div className="text-[10px] text-slate-500 mt-1">mm rapportés à la projection du houppier. Stress cumulé = somme des (1 − ETR/ETP) des jours feuillés. Cavitation : perte de conductance du xylème ; au-delà de 50 % (résineux) à 88 % (feuillus), risque de mortalité.</div>
+      <div className="text-[10px] text-slate-500 mt-1">mm rapportés à la projection du houppier. Stress cumulé = somme des (1 − ETR/ETP) des jours feuillés. Cavitation : perte de conductance du xylème ; au-delà de 50 % (résineux) à 88 % (feuillus), risque de mortalité. T feuille : maximum de la saison, feuille au soleil ; feuille − air : écart maximal du jour, moyenné sur les jours feuillés.</div>
     </div>
     <div className={card + " p-2"}>
       <div className="flex items-center gap-2 mb-1 flex-wrap"><span className={lbl}>ETR/ETP journalier</span><InfoModele id="stress" /><InfoModele id="phenologie" />
@@ -168,6 +170,11 @@ function Resultats({ res, sel, setSel, jourVu, setJourVu }) {
       <div className="flex items-center gap-2 mb-1"><span className={lbl}>Arbre A{sel + 1} : potentiels et cavitation</span><InfoModele id="sureau" />
         <span className="text-[11px] text-slate-300">{J.d} {MOIS[J.m - 1]} : ψ base {fmt(res.arbres[sel].jours[jourVu].psiPd, 2)} MPa · ψ min {fmt(res.arbres[sel].jours[jourVu].psiMin, 2)} MPa · cavitation {fmt(res.arbres[sel].jours[jourVu].PLC * 100, 0)} %</span></div>
       <Potentiels a={res.arbres[sel]} jours={res.jours} ess={res.vx.arbres[sel].ess} jourVu={jourVu} setJourVu={setJourVu} />
+    </div>
+    <div className={card + " p-2"}>
+      <div className="flex items-center gap-2 mb-1 flex-wrap"><span className={lbl}>Arbre A{sel + 1} : température des feuilles</span><InfoModele id="tfeuille" />
+        <span className="text-[11px] text-slate-300">{J.d} {MOIS[J.m - 1]} : air max {fmt(J.met.Tmax, 1)} °C · feuille au soleil {fmt(res.arbres[sel].jours[jourVu].TfSol, 1)} °C · feuille moyenne {fmt(res.arbres[sel].jours[jourVu].TfMoy, 1)} °C</span></div>
+      <CourbeFeuilles res={res} t={sel} jourVu={jourVu} setJourVu={setJourVu} />
     </div>
     <CarteSol res={res} t={sel} jour={jourVu} y={sc.arbres[sel] ? sc.arbres[sel].y : 0} />
     <div className={card + " p-2"}>
@@ -238,6 +245,21 @@ function CourbeMeteo({ res, jourVu, setJourVu }) {
       {V.series.map(([k, l, c], q) => <text key={"l" + k} x={GW - GR - 4 - q * 40} y="24" fill={c} fontSize="10" textAnchor="end">{l}</text>)}
     </Graphe>
   </div>;
+}
+
+/* maxima journaliers : air, feuille au soleil, feuille moyenne (jours feuillés) */
+function CourbeFeuilles({ res, t, jourVu, setJourVu }) {
+  const H = 170, X = axeJours(res.jours.length), a = res.arbres[t];
+  const vals = res.jours.flatMap((j, i) => [j.met.Tmax, a.jours[i].TfSol, a.jours[i].TfMoy]).filter((v) => v != null);
+  const lo = Math.floor(Math.min(...vals) / 5) * 5, hi = Math.ceil(Math.max(...vals) / 5) * 5, Y = (v) => 14 + (1 - (v - lo) / Math.max(1, hi - lo)) * (H - 44);
+  const ligne = (f) => res.jours.map((j, i) => (f(j, i) == null ? null : `${X(i)},${Y(f(j, i))}`)).filter(Boolean).join(" ");
+  return <Graphe res={res} H={H} jourVu={jourVu} setJourVu={setJourVu} testid="courbe-feuilles">
+    {[lo, Math.round((lo + hi) / 10) * 5, hi].map((y) => <g key={y}><line x1={GL} x2={GW - GR} y1={Y(y)} y2={Y(y)} stroke="#334155" strokeDasharray="3 3" /><text x={GL - 6} y={Y(y) + 3} fill="#94a3b8" fontSize="10" textAnchor="end">{fmt(y, 0)}</text></g>)}
+    <polyline fill="none" stroke="#94a3b8" strokeWidth="1.5" points={ligne((j) => j.met.Tmax)} />
+    <polyline fill="none" stroke="#22c55e" strokeWidth="1.5" points={ligne((j, i) => a.jours[i].TfMoy)} />
+    <polyline fill="none" stroke="#f97316" strokeWidth="2" points={ligne((j, i) => a.jours[i].TfSol)} />
+    <text x={GL + 4} y="10" fill="#94a3b8" fontSize="9">°C, maxima du jour : air</text><text x={GL + 124} y="10" fill="#f97316" fontSize="9">feuille au soleil</text><text x={GL + 214} y="10" fill="#22c55e" fontSize="9">feuille moyenne du houppier</text>
+  </Graphe>;
 }
 
 function Potentiels({ a, jours, ess, jourVu, setJourVu }) {

@@ -149,6 +149,12 @@ export const MODELES = {
     source: "ETP = Kc × ET0 × projection du houppier, Kc = 1,0 (arbuste isolé bien alimenté, FAO-56 ordre de grandeur pour les ligneux bas). Zone racinaire : cylindre de rayon 1,5 × houppier et de profondeur 0,3 + 0,4 × H (au plus 1,2 m), profil de Jackson β = 0,97 (arbustes), réduit par la compaction comme pour les arbres. Feuillage caduc (période feuillée des arbres) ou persistant, au choix.",
     limites: "Valeurs génériques, provisoires : pas d'essence d'arbuste, pas de potentiel hydrique ni de cavitation, racines fixes (pas de croissance). Kc à préciser par essence avec la base SESAME (étape 4).",
   },
+  tfeuille: {
+    titre: "Température des feuilles : bilan d'énergie de la feuille",
+    pourquoi: "La température des feuilles dépend de ce qu'elles absorbent (soleil, ciel, sol), de ce qu'elles perdent par rayonnement et convection, et surtout de leur transpiration. Quand l'arbre manque d'eau, les stomates se ferment et la feuille chauffe au-dessus de l'air : c'est le lien direct entre l'état hydrique simulé et le confort thermique (UTCI). La transpiration utilisée est celle du bilan hydrique, heure par heure.",
+    source: "Campbell G.S., Norman J.M. (1998) An Introduction to Environmental Biophysics, chap. 7 et 14 : bilan des deux faces, absorptivité solaire 0,5, émissivité 0,97, conductance de couche limite 1,4 × 0,135 √(u/d). Émissivité du ciel clair : Brutsaert (1975). Largeur des feuilles par essence : ordre de grandeur (valeurs provisoires). Feuille au soleil : rayonnement global plein et transpiration de haut de houppier ; feuille moyenne : rayonnement et transpiration moyens (loi de Beer, k = 0,5).",
+    limites: "Rayonnement global horizontal, sans ombre des bâtiments ni orientation des feuilles ; ciel supposé clair pour le rayonnement thermique ; sol à la température de l'air (une chaussée chaude réchaufferait les feuilles basses : à reprendre avec la température de surface de l'outil UTCI). Vent dans le houppier = 0,7 × vent à 10 m. Valeurs maximales journalières affichées.",
+  },
   racines: {
     titre: "Racines : densité par voxel, front depuis la motte",
     pourquoi: "Les racines sont représentées par une densité dans chaque cube de sol. Elles progressent depuis la motte, sont arrêtées par les parois de fosse et ralenties par la compaction. Choisi parce que la méthode colle aux voxels de la scène et reste rapide, contrairement aux modèles d'architecture (RootTyp, CPlantBox).",

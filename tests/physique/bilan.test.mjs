@@ -95,3 +95,12 @@ test("partage de l'eau : un gazon sous l'arbre lui prend de l'eau en surface", a
   SURFACES.gazon.strate.Kc = Kc; const r1 = simulerSaison(s, voxeliser(s), met, juillet);
   assert.ok(r1.arbres[0].cumul.ETR < r0.arbres[0].cumul.ETR, `${r1.arbres[0].cumul.ETR} < ${r0.arbres[0].cumul.ETR}`);
 });
+test("température des feuilles : plus chaude quand la transpiration baisse, proche de l'air la nuit", async () => {
+  const { temperatureFeuille } = await import("../../src/physique/feuille.js");
+  const ouverte = temperatureFeuille(30, 40, 900, 2, 0.05, 0.005), fermee = temperatureFeuille(30, 40, 900, 2, 0.05, 0);
+  assert.ok(fermee > ouverte && fermee - 30 > 2 && fermee - 30 < 12, `${fermee} > ${ouverte}`);
+  assert.ok(temperatureFeuille(30, 40, 900, 2, 0.15, 0) > fermee, "grande feuille plus chaude");
+  const nuit = temperatureFeuille(18, 80, 0, 1, 0.05, 0); assert.ok(nuit < 18 && nuit > 14);
+  const s = sceneExemple(), r = simulerSaison(s, voxeliser(s), met, juillet);
+  for (const a of r.arbres) assert.ok(a.cumul.TfMax > 25 && a.cumul.TfMax < 55, "Tf max " + a.cumul.TfMax);
+});
