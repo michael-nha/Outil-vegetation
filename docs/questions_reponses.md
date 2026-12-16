@@ -52,3 +52,8 @@ Oui (étape 4) : chaque année, dimensions et racines de l'année n → bilan de
 **Température du sol et des feuilles : méthode conseillée** (T feuille réalisée en v0.6 : feuille au soleil et feuille moyenne, maxima journaliers ; sol supposé à la température de l'air en attendant la température de surface)
 - Feuille : bilan d'énergie de la feuille (Campbell et Norman 1998) avec rayonnement absorbé, grande longueur d'onde, convection (vent, taille de feuille) et chaleur latente issue du bilan hydrique. La feuille dépasse l'air quand les stomates ferment : lien direct avec l'UTCI.
 - Sol : reprendre (copie) la conduction multicouche de l'outil UTCI, avec des propriétés thermiques dépendant de l'humidité de chaque voxel ; Tsurf en vue Scène, T à 10–30 cm pour les racines.
+
+## Phénologie (15/12, à intégrer plus tard)
+
+**Que proposer avec les degrés-jours (modèles de Chuine) et qu'est-ce que ça modulerait ?**
+Débourrement selon UniForc, ou UniChill pour les essences qui ont besoin de froid. Chute selon Delpierre (2009), avec une option de chute précoce par sécheresse. Groupe phénologique pour les essences sans paramètres. Cela modulerait le début de l'ETP et de l'ETR des caducs, l'allongement de la saison en climat futur, la saison active de la croissance et du carbone, et l'ombrage de printemps pour l'UTCI. Rien n'est codé : voir [`a_integrer/phenologie.md`](a_integrer/phenologie.md) et le tableau de 106 essences [`a_integrer/phenologie_essences.csv`](a_integrer/phenologie_essences.csv).
